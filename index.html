@@ -454,6 +454,7 @@ details.activity-group[open] .activity-arrow::before { content: 'v'; }
         <div id="modal-countdown" style="text-align:center;font-size:13px;margin-top:5px;font-weight:600;"></div>
         
         <button class="btn" onclick="saveCourseSettings()" style="margin-top:18px;">Save Changes</button>
+        <button type="button" class="btn btn-grey" onclick="cleanFolderDuplicateNumbers()" style="margin-top:10px;">🧹 Clean Duplicate Numbers</button>
         <button class="btn btn-red" onclick="deleteCourseFromModal()" style="margin-top:10px;">🗑️ Delete Entire Course</button>
     </div>
 </div>
@@ -471,6 +472,14 @@ function showStatus(msg, isError = false) {
     if (msg && !isError) {
         statusTimer = setTimeout(() => { el.innerText = ''; }, 4500);
     }
+}
+
+/* --- UNICODE SANITIZER --- */
+function sanitizeInputText(raw) {
+    return String(raw ?? '')
+        .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, '')
+        .replace(/[\u00A0\u2000-\u200A\u202F\u205F\u3000]/g, ' ')
+        .replace(/\r/g, '');
 }
 
 /* --- DATE HELPERS (LOCAL TIME) --- */
@@ -1034,7 +1043,7 @@ function modalDateChanged() {
 }
 
 function saveCourseSettings() {
-    let newName = document.getElementById('modal-rename-input').value.toUpperCase().trim();
+    let newName = sanitizeInputText(document.getElementById('modal-rename-input').value).toUpperCase().trim();
     let newDate = document.getElementById('modal-date-input').value;
     if (!newName) return;
 
@@ -1068,6 +1077,30 @@ function saveCourseSettings() {
     updateGlobalAlert();
     closeModal();
     if (activeTab === 'review') renderTodayMix();
+}
+
+function cleanFolderDuplicateNumbers() {
+    let cleaned = 0;
+    materials.forEach(m => {
+        if (m.course === activeModalCourse) {
+            const nextTitle = stripRedundantLeadingNumber(m.title, m.number);
+            if (nextTitle && nextTitle !== m.title) {
+                m.title = nextTitle;
+                cleaned++;
+            }
+        }
+    });
+
+    if (cleaned === 0) {
+        showStatus(`ℹ️ No duplicate numbers found in ${activeModalCourse}.`);
+        closeModal();
+        return;
+    }
+
+    saveData();
+    if (activeTab === 'review') renderTodayMix();
+    showStatus(`✅ Cleaned ${cleaned} title${cleaned === 1 ? '' : 's'} in ${activeModalCourse}!`);
+    closeModal();
 }
 
 function deleteCourseFromModal() {
@@ -1195,7 +1228,7 @@ function addMaterialToFolder(course, idx) {
     const titleEl = document.getElementById(`add-title-${idx}`);
     if (!numEl || !titleEl) return;
 
-    const rawText = titleEl.value.replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\r/g, '').trim();
+    const rawText = sanitizeInputText(titleEl.value).trim();
     if (!rawText) {
         showStatus("Type or paste a topic name first.", true);
         titleEl.focus();
@@ -1205,7 +1238,7 @@ function addMaterialToFolder(course, idx) {
     const startNum = parseInt(numEl.value, 10);
     const usedNums = new Set(materials.filter(m => m.course === course).map(m => m.number));
     const todayISO = getLocalISO();
-    const lines = rawText.split('\n').map(l => l.trim()).filter(Boolean);
+    const lines = rawText.split('\n').map(l => sanitizeInputText(l).trim()).filter(Boolean);
 
     // Single-line entry: strictly enforce chosen number (no duplicates)
     if (lines.length === 1) {
@@ -1226,7 +1259,7 @@ function addMaterialToFolder(course, idx) {
         if (parsedSingle && parsedSingle.num === startNum) {
             cleanTitle = parsedSingle.title;
         } else {
-            cleanTitle = cleanTopicText(cleanTitle);
+            cleanTitle = stripRedundantLeadingNumber(cleanTopicText(cleanTitle), startNum);
         }
 
         if (!cleanTitle) {
@@ -1292,8 +1325,8 @@ function addMaterialToFolder(course, idx) {
             return;
         }
 
-        const title = cleanTopicText(line);
-        if (!title) return;
+        const rawTitle = cleanTopicText(line);
+        if (!rawTitle) return;
 
         if (pendingNum !== null) {
             const targetNum = pendingNum;
@@ -1305,7 +1338,7 @@ function addMaterialToFolder(course, idx) {
                     id: Date.now() + Math.random(),
                     course: course,
                     number: targetNum,
-                    title: title,
+                    title: stripRedundantLeadingNumber(rawTitle, targetNum),
                     nextReview: todayISO,
                     interval: 1,
                     ease: 2.5,
@@ -1321,7 +1354,7 @@ function addMaterialToFolder(course, idx) {
                 id: Date.now() + Math.random(),
                 course: course,
                 number: autoNum,
-                title: title,
+                title: stripRedundantLeadingNumber(rawTitle, autoNum),
                 nextReview: todayISO,
                 interval: 1,
                 ease: 2.5,
@@ -1515,14 +1548,54 @@ function forceRead(id, event) {
 
 /* --- VERSATILE PARSER & BULK IMPORT --- */
 function cleanTopicText(raw) {
-    return String(raw ?? '')
+    return sanitizeInputText(raw)
         .replace(/^[\s•·▪▸►\-\–\—\*\+]+/, '')
         .replace(/[✅✓]/g, '')
         .trim();
 }
 
+// Second-pass cleaner: strips leftover leading numbers (e.g. "3. Title" or "5. Pharmacokinetics-1")
+function stripRedundantLeadingNumber(title, expectedNum = null) {
+    let result = cleanTopicText(title);
+    for (let pass = 0; pass < 2; pass++) {
+        let stripped = null;
+
+        // Bracketed prefix: (3) Title, [3] Title
+        let m = result.match(/^(?:(?:lec(?:ture)?|topic|class|module|unit|part|session|week|wk|l|t)\s*\.?\s*)?[\(\[\{#]\s*0*(\d{1,3})\s*[\)\]\}]\s*[\.\:\-\–\—]?\s*(.+)$/i);
+        if (m) {
+            const foundNum = parseInt(m[1], 10);
+            if (expectedNum === null || foundNum === expectedNum || /^[\.\:\-\–\—]/.test(result.slice(result.indexOf(m[1]) + m[1].length))) {
+                stripped = cleanTopicText(m[2].replace(/^[\s\.\-\–\—\)\:]+/, ''));
+            }
+        }
+
+        // Delimited prefix: 3. Title, 03) Title, 3: Title, 3 - Title, 3 – Title, Lec 3: Title
+        if (!stripped) {
+            m = result.match(/^(?:(?:lec(?:ture)?|topic|class|module|unit|part|session|week|wk|l|t)\s*\.?\s*)?0*(\d{1,3})(?:[\.\)\:\–\—]\s*|\s+[\-\–\—]\s+|\-\s+)(.+)$/i);
+            if (m) {
+                stripped = cleanTopicText(m[2].replace(/^[\s\.\-\–\—\)\:]+/, ''));
+            }
+        }
+
+        // Space-only prefix when matching the card's own number: "3 Pharmacokinetics..."
+        if (!stripped && expectedNum !== null) {
+            m = result.match(/^0*(\d{1,3})\s+(.+)$/);
+            if (m && parseInt(m[1], 10) === expectedNum) {
+                stripped = cleanTopicText(m[2].replace(/^[\s\.\-\–\—\)\:]+/, ''));
+            }
+        }
+
+        if (stripped && stripped.length > 0 && stripped !== result) {
+            result = stripped;
+        } else {
+            break;
+        }
+    }
+    return result;
+}
+
 function parseStandaloneNumber(rawLine) {
-    const cleaned = String(rawLine ?? '').replace(/^[\s•·▪▸►\-\–\—\*\+]+/, '').trim();
+    const cleaned = sanitizeInputText(rawLine).replace(/^[\s•·▪▸►\-\–\—\*\+]+/, '').trim();
     const m = cleaned.match(/^(?:(?:lec(?:ture)?|topic|class|module|unit|part|session|week|wk|l|t)\s*\.?\s*)?[\(\[\{#]?\s*(\d{1,3})\s*[\)\]\}\.\:\-\–\—]*$/i);
     if (!m) return null;
     const num = parseInt(m[1], 10);
@@ -1530,14 +1603,15 @@ function parseStandaloneNumber(rawLine) {
 }
 
 function parseTopicLine(rawLine) {
-    const cleaned = String(rawLine ?? '').replace(/^[\s•·▪▸►\-\–\—\*\+]+/, '').trim();
+    const cleaned = sanitizeInputText(rawLine).replace(/^[\s•·▪▸►\-\–\—\*\+]+/, '').trim();
     if (!cleaned) return null;
 
     // Bracketed numbers: (1) Title, [1] Title, Lec (1): Title
     let m = cleaned.match(/^(?:(?:lec(?:ture)?|topic|class|module|unit|part|session|week|wk|l|t)\s*\.?\s*)?[\(\[\{#]\s*(\d{1,3})\s*[\)\]\}]\s*[\.\:\-\–\—]?\s*(.+)$/i);
     if (m) {
         const num = parseInt(m[1], 10);
-        const title = cleanTopicText(m[2].replace(/^[\s\.\-\–\—\)\:]+/, ''));
+        const rawTitle = cleanTopicText(m[2].replace(/^[\s\.\-\–\—\)\:]+/, ''));
+        const title = stripRedundantLeadingNumber(rawTitle, num);
         if (!isNaN(num) && title) return { num, title };
     }
 
@@ -1545,7 +1619,8 @@ function parseTopicLine(rawLine) {
     m = cleaned.match(/^(?:(?:lec(?:ture)?|topic|class|module|unit|part|session|week|wk|l|t)\s*\.?\s*)?(\d{1,3})(?:[\.\)\:\–\—]\s*|\s+[\-\–\—]\s*|\-\s+|\s+)(.+)$/i);
     if (m) {
         const num = parseInt(m[1], 10);
-        const title = cleanTopicText(m[2].replace(/^[\s\.\-\–\—\)\:]+/, ''));
+        const rawTitle = cleanTopicText(m[2].replace(/^[\s\.\-\–\—\)\:]+/, ''));
+        const title = stripRedundantLeadingNumber(rawTitle, num);
         if (!isNaN(num) && title) return { num, title };
     }
 
@@ -1553,7 +1628,7 @@ function parseTopicLine(rawLine) {
 }
 
 function normalizeFolderCandidate(rawLine) {
-    return String(rawLine ?? '')
+    return sanitizeInputText(rawLine)
         .replace(/^[\s•·▪▸►\-\–\—\*\+]+/, '')
         .replace(/[✅✓]/g, '')
         .replace(/[:\-\–\—]+$/, '')
@@ -1562,7 +1637,7 @@ function normalizeFolderCandidate(rawLine) {
 }
 
 function isFolderHeaderLine(rawLine, sawBlankLine, hasCourse, existingCourses) {
-    const trimmed = rawLine.trim();
+    const trimmed = sanitizeInputText(rawLine).trim();
     const hasBulletPrefix = /^[•·▪▸►\-\–\—\*\+]\s*/.test(trimmed);
     const candidate = normalizeFolderCandidate(trimmed);
     if (!candidate) return false;
@@ -1585,9 +1660,9 @@ function isFolderHeaderLine(rawLine, sawBlankLine, hasCourse, existingCourses) {
 }
 
 function saveMaterial() {
-    const c = document.getElementById('courseCode').value.toUpperCase().trim();
+    const c = sanitizeInputText(document.getElementById('courseCode').value).toUpperCase().trim();
     const n = parseInt(document.getElementById('itemNumber').value, 10);
-    const t = document.getElementById('title').value.trim();
+    const t = stripRedundantLeadingNumber(document.getElementById('title').value, isNaN(n) ? null : n);
     const e = document.getElementById('editId').value;
     if (!c || isNaN(n) || !t) {
         showStatus("Fill all fields first.", true);
@@ -1659,7 +1734,7 @@ function deleteMaterial(id) {
 }
 
 function bulkImport() {
-    const text = document.getElementById('bulkData').value;
+    const text = sanitizeInputText(document.getElementById('bulkData').value);
     if (!text || !text.trim()) {
         showStatus("Paste your course and topics first.", true);
         return;
@@ -1673,10 +1748,10 @@ function bulkImport() {
     let pendingNum = null;
     const todayISO = getLocalISO();
     const existingCourses = new Set(materials.map(m => m.course));
-    const lines = text.replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\r/g, '').split('\n');
+    const lines = text.split('\n');
 
     lines.forEach(raw => {
-        const t = raw.trim();
+        const t = sanitizeInputText(raw).trim();
         if (!t) {
             sawBlankLine = true;
             return;
@@ -1721,7 +1796,7 @@ function bulkImport() {
             const num = pendingNum;
             pendingNum = null;
             sawBlankLine = false;
-            const title = cleanTopicText(t);
+            const title = stripRedundantLeadingNumber(t, num);
             if (title) {
                 if (!hasCourse) hasCourse = true;
                 if (materials.some(m => m.course === currentCourse && m.number === num)) {
@@ -1758,9 +1833,10 @@ function bulkImport() {
 
         // 5. Unnumbered topic line inside currentCourse -> auto-number sequentially without repeating
         sawBlankLine = false;
-        const topicTitle = cleanTopicText(t);
-        if (topicTitle) {
+        const rawTopicTitle = cleanTopicText(t);
+        if (rawTopicTitle) {
             const nextNum = getNextCourseNumber(currentCourse);
+            const topicTitle = stripRedundantLeadingNumber(rawTopicTitle, nextNum);
             materials.push({
                 id: Date.now() + Math.random(),
                 course: currentCourse,
