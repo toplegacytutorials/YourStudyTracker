@@ -2,21 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
-<title>Your Study Tracker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Companion — Study Tracker</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
-    --bg: #0b1120; 
-    --cbg: #1e293b; 
-    --txt: #f8fafc; 
-    --mut: #94a3b8; 
-    --pri: #3b82f6; 
-    --new: #f59e0b; 
-    --old: #06b6d4; 
-    --dng: #ef4444; 
-    --suc: #10b981; 
+    --bg: #0b1120;
+    --cbg: #1e293b;
+    --txt: #f8fafc;
+    --mut: #94a3b8;
+    --pri: #3b82f6;
+    --new: #f59e0b;
+    --old: #06b6d4;
+    --dng: #ef4444;
+    --suc: #10b981;
     --bord: #334155;
 }
 
@@ -27,7 +27,7 @@ body{
     color:var(--txt);
     margin:0;
     padding:15px;
-    padding-bottom:90px; 
+    padding-bottom:90px;
     min-height:100vh;
     overflow-x:hidden;
     -webkit-overflow-scrolling:touch;
@@ -75,7 +75,7 @@ h1{font-size:24px;margin-top:0;margin-bottom:5px;}
     background: rgba(0,0,0,0.7);
     display: none;
     justify-content: center;
-    align-items: flex-end; 
+    align-items: flex-end;
     z-index: 200;
 }
 .modal-overlay.show { display: flex; }
@@ -262,9 +262,9 @@ details.course-group[open] summary { border-bottom: 1px solid var(--bord); }
 .heatmap-box .month { font-size: 9px; font-weight: 700; text-transform: uppercase; opacity: 0.7; margin-bottom: 2px; }
 .heatmap-box .day { font-size: 16px; font-weight: 700; color: #fff; }
 
-.heatmap-box.level-1 { background: #065f46; } 
-.heatmap-box.level-2 { background: #10b981; } 
-.heatmap-box.level-3 { background: #34d399; } 
+.heatmap-box.level-1 { background: #065f46; }
+.heatmap-box.level-2 { background: #10b981; }
+.heatmap-box.level-3 { background: #34d399; }
 .heatmap-box.level-2 .month, .heatmap-box.level-2 .day,
 .heatmap-box.level-3 .month, .heatmap-box.level-3 .day { color: #064e3b; opacity: 1; }
 
@@ -323,6 +323,318 @@ details.activity-group[open] .activity-arrow::before { content: 'v'; }
 .rating-again { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
 .rating-mastered { background: rgba(139, 92, 246, 0.25); color: #c4b5fd; }
 </style>
+<style id="warm-study-theme">
+:root {
+    --bg: #f5f3ec;
+    --cbg: #fffefa;
+    --txt: #29342d;
+    --mut: #70796f;
+    --pri: #4d7659;
+    --new: #bf8040;
+    --old: #648b83;
+    --dng: #b94f47;
+    --suc: #4d8060;
+    --bord: #e5e1d7;
+    --shadow-soft: 0 8px 24px rgba(50, 57, 43, 0.07);
+}
+html { scroll-behavior: smooth; }
+body {
+    padding: 22px 18px 108px;
+    background:
+        radial-gradient(ellipse at top left, rgba(225, 217, 194, .38), transparent 44rem),
+        var(--bg);
+    color: var(--txt);
+    line-height: 1.5;
+}
+.container { max-width: 760px; }
+h1, h2, h3 { color: var(--txt); letter-spacing: -.025em; }
+h1 { font-size: clamp(25px, 5vw, 32px); font-weight: 700; }
+.subtitle { color: var(--mut); margin-bottom: 22px; }
+input[type="text"], input[type="number"], input[type="date"], textarea {
+    background: #fffefa;
+    color: var(--txt);
+    border-color: var(--bord);
+}
+input::placeholder, textarea::placeholder { color: #858b81; opacity: 1; }
+input:focus, textarea:focus, button:focus-visible, summary:focus-visible {
+    outline: 3px solid rgba(77, 118, 89, .30);
+    outline-offset: 2px;
+    border-color: var(--pri);
+}
+.toolbar { gap: 9px; }
+.toolbar input { box-shadow: 0 2px 8px rgba(50, 57, 43, .04); }
+.toolbar-btn, .select-toggle-btn {
+    background: #fffefa;
+    color: var(--txt);
+    border-color: var(--bord);
+    min-height: 42px;
+}
+.toolbar-btn.active-star { background: #fff3df; color: #9c6526; border-color: #dfb273; }
+.toolbar-btn.active { background: #fae9e6; color: var(--dng); border-color: #dca29c; }
+details.course-group {
+    background: var(--cbg);
+    border-color: var(--bord);
+    border-radius: 17px;
+    box-shadow: var(--shadow-soft);
+}
+details.course-group summary { min-height: 62px; padding: 16px; }
+.folder-badge { background: #f1efe8; color: #59645b; }
+.course-content { grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 10px; padding: 13px; }
+.grid-card {
+    min-height: 130px;
+    background: #f4f4ed;
+    border: 1px solid #e9e7de;
+    border-left: 4px solid var(--old);
+    border-radius: 13px;
+    padding: 13px;
+}
+.grid-card.priority-high { border-left-color: var(--new); }
+.grid-card.priority-focus { border-color: rgba(185, 79, 71, .23) !important; border-left-color: var(--dng) !important; background: #fbefec !important; }
+.grid-card.selected { box-shadow: 0 0 0 2px var(--dng); background: #f8e5e2 !important; }
+.grid-card .code { color: var(--txt); }
+.grid-card .title, .list-view .grid-card .title { color: #555f56; }
+.grid-card .actions { border-top-color: rgba(41, 52, 45, .10); }
+.grid-card .actions button { min-width: 34px; min-height: 34px; color: #69746a; }
+.reps-badge { background: #ebe9e0; color: #626b62; }
+.warn-badge { background: #fae6e2; color: #a94640; }
+.forced-badge { background: #eee8f7; color: #715e8f; border-color: #d8cbe9; }
+.bonus-badge { background: #e6f1e6; color: #3e704b; border-color: #c8dfc8; }
+.folder-add-bar { background: #faf9f4; border-top-color: var(--bord); }
+.folder-add-num, .folder-add-input { background: #fffefa !important; color: var(--txt) !important; }
+.btn { min-height: 46px; box-shadow: 0 3px 9px rgba(45, 77, 52, .12); }
+.btn-grey { background: #e9e6dc; color: #39463c; box-shadow: none; }
+.btn-red { background: #b94f47; }
+.stats-banner, .goal-setting, .course-bars, .activity-feed {
+    background: var(--cbg);
+    border-color: var(--bord);
+    box-shadow: 0 4px 16px rgba(50, 57, 43, .04);
+}
+.progress-container { background: #e8e6dd; border-color: #e0ddd3; height: 10px; }
+.progress-bar { background: linear-gradient(90deg, #729777, #4d8060); }
+.mix-card {
+    background: var(--cbg);
+    border: 1px solid var(--bord);
+    border-left: 6px solid var(--old);
+    border-radius: 17px;
+    box-shadow: var(--shadow-soft);
+    padding: 18px;
+}
+.mix-card.priority-high { border-left-color: var(--new); }
+.mix-card.priority-focus { border-color: rgba(185, 79, 71, .2) !important; border-left-color: var(--dng) !important; background: #fbefec !important; }
+.mix-header > div:first-child { color: var(--txt) !important; line-height: 1.5; }
+.mix-title { color: #49554b; font-size: 16px; }
+.mix-btn { min-height: 44px; }
+.interval-row { color: #6f786f; font-size: 11px; }
+#urgent-alert { color: #a9443d; background: #fae9e5; border-color: #ebc9c3; }
+#upcoming-alert { color: #436c7d; background: #eaf1f1; border-color: #d1e0df; }
+.section-title { color: #5b6c5e; letter-spacing: .08em; }
+.heatmap-container { background: var(--cbg); border-color: var(--bord); }
+.heatmap-box { background: #efeee7; }
+.heatmap-box.level-1 { background: #b9d1b8; }
+.heatmap-box.level-2 { background: #83ad85; }
+.heatmap-box.level-3 { background: #4d8060; }
+.heatmap-box.level-2 .month, .heatmap-box.level-2 .day,
+.heatmap-box.level-3 .month, .heatmap-box.level-3 .day { color: #fffefa; }
+.course-bar-bg { background: #eeece5; }
+.course-bar-fill { background: linear-gradient(90deg, #88a68a, #4d7659); }
+.activity-feed { padding: 14px 16px; }
+.bottom-nav {
+    background: rgba(255, 254, 250, .96);
+    border-top-color: var(--bord);
+    box-shadow: 0 -6px 24px rgba(50, 57, 43, .08);
+    padding: 9px 0 max(12px, env(safe-area-inset-bottom));
+}
+.nav-btn { color: #747c72; min-width: 62px; min-height: 48px; }
+.nav-btn.active { color: var(--pri); }
+.nav-btn .icon { font-size: 19px; }
+.modal-content { background: var(--cbg); border: 1px solid var(--bord); border-bottom: 0; }
+.modal-title { color: var(--txt); }
+#debug-error:empty { display: none; }
+.dashboard-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dashboard-heading h1 { margin-bottom: 4px; }
+.dashboard-heading .guide-link { flex: 0 0 auto; }
+.guide-link {
+    border: 1px solid #cbd7c8;
+    border-radius: 999px;
+    background: #edf2e9;
+    color: #41644a;
+    padding: 9px 13px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.guide-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(37, 47, 39, .55);
+    backdrop-filter: blur(5px);
+}
+.guide-overlay.show { display: flex; }
+.guide-dialog {
+    width: min(100%, 500px);
+    max-height: min(88vh, 720px);
+    overflow: auto;
+    background: #fffefa;
+    color: var(--txt);
+    border: 1px solid rgba(255, 255, 255, .75);
+    border-radius: 22px;
+    padding: clamp(21px, 5vw, 30px);
+    box-shadow: 0 25px 80px rgba(31, 41, 34, .25);
+    animation: guideEnter .22s ease-out;
+}
+@keyframes guideEnter { from { opacity: 0; transform: translateY(10px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.guide-topline { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.guide-eyebrow { color: var(--pri); font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.guide-dialog h2 { font-size: 25px; margin: 4px 0 8px; }
+.guide-intro { color: var(--mut); margin: 0 0 18px; line-height: 1.55; }
+.guide-close {
+    width: 40px; height: 40px; flex: 0 0 40px;
+    border: 1px solid var(--bord); border-radius: 50%;
+    background: #f7f5ef; color: var(--txt); font-size: 19px; cursor: pointer;
+}
+.guide-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; counter-reset: guide; }
+.guide-steps li {
+    counter-increment: guide;
+    position: relative;
+    padding: 13px 14px 13px 50px;
+    border: 1px solid #ebe8de;
+    border-radius: 14px;
+    background: #faf9f4;
+    color: #5b645a;
+    line-height: 1.48;
+}
+.guide-steps li::before {
+    content: counter(guide);
+    position: absolute; left: 13px; top: 13px;
+    display: grid; place-items: center;
+    width: 25px; height: 25px;
+    border-radius: 50%; background: #e5eee2; color: #416a4a;
+    font-weight: 800; font-size: 12px;
+}
+.guide-steps strong { display: block; color: var(--txt); margin-bottom: 2px; }
+.guide-actions { display: flex; align-items: center; gap: 10px; margin-top: 17px; }
+.guide-actions .btn { margin: 0; }
+.guide-actions .btn-grey { flex: 0 0 auto; padding: 12px 16px; }
+.manage-help {
+    margin: 18px 0;
+    padding: 16px;
+    border: 1px solid var(--bord);
+    border-radius: 14px;
+    background: #f8f7f1;
+}
+.manage-help h2 { margin: 0 0 4px; }
+.manage-help p { margin: 0; color: var(--mut); font-size: 13px; }
+@media (min-width: 700px) {
+    body { padding-top: 34px; }
+    .bottom-nav { justify-content: center; gap: 38px; }
+}
+@media (max-width: 420px) {
+    body { padding-left: 12px; padding-right: 12px; }
+    .dashboard-heading { align-items: flex-start; }
+    .dashboard-heading h1 { font-size: 24px; }
+    .guide-link { padding: 8px 10px; }
+    .course-content { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
+    .guide-actions { flex-direction: column; }
+    .guide-actions .btn-grey { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+</style>
+<style id="dark-study-theme">
+body.theme-dark {
+    --bg: #141a16;
+    --cbg: #202923;
+    --txt: #edf1e8;
+    --mut: #a8b2a7;
+    --pri: #a2bf9b;
+    --new: #e0ad72;
+    --old: #83aaa1;
+    --dng: #e58c82;
+    --suc: #8dbb94;
+    --bord: #3b493f;
+    --shadow-soft: 0 10px 28px rgba(0, 0, 0, .22);
+    background: radial-gradient(ellipse at top left, rgba(78, 105, 81, .20), transparent 44rem), var(--bg);
+    color: var(--txt);
+}
+body.theme-dark input[type="text"], body.theme-dark input[type="number"],
+body.theme-dark input[type="date"], body.theme-dark textarea,
+body.theme-dark .folder-add-num, body.theme-dark .folder-add-input {
+    background: #1a231d !important;
+    color: var(--txt) !important;
+    border-color: var(--bord);
+}
+body.theme-dark input::placeholder, body.theme-dark textarea::placeholder { color: #9aa69a; }
+body.theme-dark .toolbar-btn, body.theme-dark .select-toggle-btn,
+body.theme-dark .guide-close { background: #263229; color: var(--txt); border-color: var(--bord); }
+body.theme-dark .toolbar-btn.active-star { background: #423523; color: #f0c18b; border-color: #80633f; }
+body.theme-dark .toolbar-btn.active { background: #422b2a; color: #f0a39b; border-color: #80514d; }
+body.theme-dark details.course-group { background: var(--cbg); border-color: var(--bord); }
+body.theme-dark .folder-badge { background: #2b352d; color: #c1cabe; }
+body.theme-dark .grid-card { background: #252f29; border-color: #39463c; border-left-color: var(--old); }
+body.theme-dark .grid-card.priority-focus { background: #392725 !important; border-color: #60403c !important; border-left-color: var(--dng) !important; }
+body.theme-dark .grid-card.selected { background: #422a28 !important; }
+body.theme-dark .grid-card .code { color: var(--txt); }
+body.theme-dark .grid-card .title, body.theme-dark .list-view .grid-card .title { color: #c4cdc2; }
+body.theme-dark .grid-card .actions { border-top-color: rgba(237, 241, 232, .10); }
+body.theme-dark .grid-card .actions button { color: #aeb9ad; }
+body.theme-dark .reps-badge { background: #354037; color: #c2ccc0; }
+body.theme-dark .warn-badge { background: #492d2a; color: #f0aaa1; }
+body.theme-dark .forced-badge { background: #332d40; color: #d2c3ed; border-color: #54466a; }
+body.theme-dark .bonus-badge { background: #263b2d; color: #a9d6ad; border-color: #3d6547; }
+body.theme-dark .folder-add-bar { background: #1b241e; border-top-color: var(--bord); }
+body.theme-dark .btn-grey { background: #344138; color: #e1e9df; }
+body.theme-dark .stats-banner, body.theme-dark .goal-setting,
+body.theme-dark .course-bars, body.theme-dark .activity-feed,
+body.theme-dark .heatmap-container { background: var(--cbg); border-color: var(--bord); }
+body.theme-dark .progress-container { background: #303b33; border-color: #3c493e; }
+body.theme-dark .progress-bar { background: linear-gradient(90deg, #82a989, #9bc69d); }
+body.theme-dark .mix-card { background: var(--cbg); border-color: var(--bord); border-left-color: var(--old); }
+body.theme-dark .mix-card.priority-focus { background: #382624 !important; border-color: #60403c !important; border-left-color: var(--dng) !important; }
+body.theme-dark .mix-title { color: #d5ddd2; }
+body.theme-dark .interval-row { color: #a6b1a6; }
+body.theme-dark #urgent-alert { background: #3f2826; border-color: #68413c; color: #f0aaa1; }
+body.theme-dark #upcoming-alert { background: #25363a; border-color: #3d5559; color: #acd0d4; }
+body.theme-dark .section-title { color: #b6c6b3; }
+body.theme-dark .heatmap-box { background: #2b352e; }
+body.theme-dark .heatmap-box.level-1 { background: #355e44; }
+body.theme-dark .heatmap-box.level-2 { background: #4c8058; }
+body.theme-dark .heatmap-box.level-3 { background: #76a983; }
+body.theme-dark .heatmap-box.level-2 .month, body.theme-dark .heatmap-box.level-2 .day,
+body.theme-dark .heatmap-box.level-3 .month, body.theme-dark .heatmap-box.level-3 .day { color: #f7faf4; }
+body.theme-dark .course-bar-bg { background: #303b33; }
+body.theme-dark .course-bar-fill { background: linear-gradient(90deg, #759c7b, #a2bf9b); }
+body.theme-dark .activity-item { color: #c4cdc2; }
+body.theme-dark .bottom-nav { background: rgba(29, 38, 32, .96); border-top-color: var(--bord); }
+body.theme-dark .nav-btn { color: #aab4a9; }
+body.theme-dark .nav-btn.active { color: #b6d1ae; }
+body.theme-dark .modal-content { background: var(--cbg); border-color: var(--bord); }
+body.theme-dark .guide-link { background: #2b382e; color: #c7ddc0; border-color: #506550; }
+body.theme-dark .theme-toggle { background: #304233; color: #d0e2c9; border-color: #5e775e; }
+body.theme-dark .guide-overlay { background: rgba(4, 8, 5, .72); }
+body.theme-dark .guide-dialog { background: #202923; color: var(--txt); border-color: #465348; }
+body.theme-dark .guide-close { background: #2b352d; }
+body.theme-dark .guide-steps li { background: #252f29; border-color: #3b493f; color: #c2ccc0; }
+body.theme-dark .guide-steps li::before { background: #344739; color: #d0e2c9; }
+body.theme-dark .manage-help { background: #1d2721; border-color: var(--bord); }
+body.theme-dark .manage-help p { color: var(--mut); }
+body.theme-dark .heatmap-box.active { border-color: var(--pri); }
+.dashboard-heading-actions { display: flex; align-items: center; gap: 8px; }
+.theme-toggle { white-space: nowrap; }
+@media (max-width: 420px) {
+    .dashboard-heading { flex-wrap: wrap; }
+    .dashboard-heading-actions { width: 100%; justify-content: flex-end; }
+}
+body.theme-dark .grid-card.priority-high, body.theme-dark .mix-card.priority-high { border-left-color: var(--new); }
+body.theme-dark .btn:not(.btn-grey):not(.btn-red), body.theme-dark .folder-add-btn,
+body.theme-dark .mix-btn[style*="var(--pri)"], body.theme-dark .mix-btn[style*="var(--suc)"] { color: #17231a; }
+</style>
 </head>
 <body>
 
@@ -334,16 +646,22 @@ details.activity-group[open] .activity-arrow::before { content: 'v'; }
 
     <!-- DASHBOARD TAB -->
     <div id="dashboard" class="tab-content">
-        <h1>Your Study Tracker</h1>
-        <div class="subtitle">Spaced Repetition & Material Manager</div>
-        
-        <div class="toolbar">
-            <input type="text" id="searchBar" placeholder="🔍 Search..." oninput="renderDashboard()">
-            <button id="star-btn" class="toolbar-btn" title="Filter Starred" onclick="toggleStarMode()">⭐</button>
-            <button id="trouble-btn" class="toolbar-btn" title="Filter Trouble Spots" onclick="toggleTroubleMode()">⚠️</button>
-            <button id="view-btn" class="toolbar-btn" title="Toggle List/Grid" onclick="toggleViewMode()">☰</button>
+        <div class="dashboard-heading">
+            <h1>Study Companion</h1>
+            <div class="dashboard-heading-actions">
+                <button type="button" id="theme-toggle" class="guide-link theme-toggle" onclick="toggleTheme()" aria-label="Switch to dark mode" aria-pressed="false">☾ Dark mode</button>
+                <button type="button" class="guide-link" onclick="openGuide()" aria-label="Open the quick-start guide">Quick guide</button>
+            </div>
         </div>
-        
+        <div class="subtitle">Small, steady sessions add up. Pick one topic and begin.</div>
+
+        <div class="toolbar">
+            <input type="text" id="searchBar" placeholder="Search courses and topics" aria-label="Search courses and topics" oninput="renderDashboard()">
+            <button id="star-btn" class="toolbar-btn" title="Filter Starred" aria-label="Filter starred materials" onclick="toggleStarMode()">⭐</button>
+            <button id="trouble-btn" class="toolbar-btn" title="Filter Trouble Spots" aria-label="Filter trouble spots" onclick="toggleTroubleMode()">⚠️</button>
+            <button id="view-btn" class="toolbar-btn" title="Toggle List/Grid" aria-label="Toggle list and grid views" onclick="toggleViewMode()">☰</button>
+        </div>
+
         <div class="flex-between" style="margin-bottom:10px;">
             <h2 style="border:none;margin:0;padding:0;font-size:14px;color:var(--mut);">ALL MATERIALS</h2>
             <div style="display:flex;align-items:center;gap:10px;">
@@ -369,19 +687,19 @@ details.activity-group[open] .activity-arrow::before { content: 'v'; }
             <h1 style="margin:0">Today's Mix</h1>
             <button class="btn btn-grey" style="width:auto;padding:6px 12px;font-size:12px;margin:0" onclick="toggleCramMode()" id="cram-btn">Cram Mode: OFF</button>
         </div>
-        
+
         <div class="goal-setting">
             <label style="font-size:14px;font-weight:600;color:var(--mut);">Daily Goal:</label>
-            <input type="number" id="dailyGoal" value="2" min="1" onchange="updateGoal()">
+            <input type="number" id="dailyGoal" value="2" min="1" aria-label="Daily review goal in documents per day" onchange="updateGoal()">
             <span style="font-size:12px;color:var(--mut);">docs / day</span>
         </div>
-        
+
         <div class="stats-banner">
             <span>🔥 Streak: <b id="streak-count">0</b> days</span>
             <span>✅ Read: <b id="reviewed-count">0</b> / <b id="goal-count">0</b></span>
         </div>
-        
-        <div class="progress-container"><div class="progress-bar" id="progress-bar"></div></div>
+
+        <div class="progress-container" role="progressbar" aria-label="Today’s review goal progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-bar" id="progress-bar"></div></div>
         <div id="review-area"></div>
     </div>
 
@@ -404,34 +722,60 @@ details.activity-group[open] .activity-arrow::before { content: 'v'; }
     <!-- MANAGE TAB -->
     <div id="add" class="tab-content hide">
         <h1 id="form-title">Add Material</h1>
+        <div class="manage-help"><h2 style="font-size:15px;">Need a quick refresher?</h2><p>Review the essentials for adding topics, setting a daily goal, and rating a study session.</p><button type="button" class="guide-link" style="margin-top:10px;" onclick="openGuide()">Open the quick-start guide</button></div>
         <input type="text" id="courseCode" placeholder="Course (e.g., CPT 1ST CA)">
         <input type="number" id="itemNumber" placeholder="Number (e.g., 24)">
         <input type="text" id="title" placeholder="Document/Topic Name">
         <input type="hidden" id="editId">
         <button class="btn" id="save-btn" onclick="saveMaterial()">Save Material</button>
-        
+
         <hr style="border-color:var(--bord);margin:30px 0">
-        
+
         <h2 style="font-size:16px;margin-bottom:5px;">Bulk Import</h2>
         <small style="color:var(--mut);font-size:12px;display:block;margin-bottom:10px;">Paste folder name on top, then numbered or unnumbered topics below (supports bullets, Lec/Topic prefixes, and multiple courses at once).</small>
         <textarea id="bulkData" placeholder="COURSE CODE/TITLE&#10;&#10;1. TOPIC 1&#10;2. TOPIC 2&#10;3. TOPIC 3"></textarea>
         <button class="btn btn-grey" id="import-btn" onclick="bulkImport()">Import All</button>
-        
+
         <hr style="border-color:var(--bord);margin:30px 0">
-        
+
         <h2 style="font-size:16px;margin-bottom:5px;">Backup & Reset</h2>
-        <button class="btn btn-grey" onclick="exportData()">Copy Backup Data</button>
-        <button class="btn btn-grey" onclick="importData()">Restore From Backup</button>
+        <p style="color:var(--mut);font-size:13px;line-height:1.5;">Download a complete JSON backup of your materials, reviews, progress, exam settings, and preferences. Keep the file somewhere safe.</p>
+        <button class="btn btn-grey" onclick="exportData()">Download Complete Backup</button>
+        <button class="btn btn-grey" onclick="importData()">Restore From Backup File</button>
+        <input type="file" id="backup-file-input" accept=".json,application/json" aria-label="Choose a study tracker backup JSON file" style="display:none" onchange="restoreBackupFromFile()">
         <button class="btn btn-red" onclick="deleteAllData()" style="margin-top:20px">🗑️ Delete ALL Data</button>
     </div>
 </div>
 
 <!-- BOTTOM NAVIGATION -->
-<div class="bottom-nav">
+<nav class="bottom-nav" aria-label="Main navigation">
     <button class="nav-btn active" onclick="showTab('dashboard')" id="nav-dash"><span class="icon">🏠</span>Home</button>
     <button class="nav-btn" onclick="showTab('review')" id="nav-rev"><span class="icon">📖</span>Mix</button>
     <button class="nav-btn" onclick="showTab('history')" id="nav-hist"><span class="icon">📊</span>History</button>
     <button class="nav-btn" onclick="showTab('add')" id="nav-add"><span class="icon">⚙️</span>Manage</button>
+</nav>
+
+<!-- FIRST-USE QUICK GUIDE -->
+<div class="guide-overlay" id="guide-modal" hidden aria-hidden="true" onclick="handleGuideBackdrop(event)">
+    <section class="guide-dialog" role="dialog" aria-modal="true" aria-labelledby="guide-title" aria-describedby="guide-intro">
+        <div class="guide-topline">
+            <div>
+                <div class="guide-eyebrow">A quick start</div>
+                <h2 id="guide-title">A study rhythm that works for you</h2>
+            </div>
+            <button type="button" class="guide-close" id="guide-close" aria-label="Close quick-start guide" onclick="closeGuide()">×</button>
+        </div>
+        <p class="guide-intro" id="guide-intro">You only need a few topics to begin. Build your library as you go, then let the review mix help you revisit them.</p>
+        <ol class="guide-steps">
+            <li><strong>Add your study materials</strong>Use Manage to add one topic, or paste a list into Bulk Import. You can also add topics directly inside a course folder on Home.</li>
+            <li><strong>Choose a comfortable daily goal</strong>Open Today’s Mix and set the number of documents you’d like to review. A small, repeatable target is a good start.</li>
+            <li><strong>Rate each review honestly</strong>After studying a topic, choose Again, Hard, Good, or Easy. The tracker uses your rating to schedule when it comes back.</li>
+        </ol>
+        <div class="guide-actions">
+            <button type="button" class="btn" onclick="closeGuide()">Sounds good</button>
+            <button type="button" class="btn btn-grey" onclick="closeGuide()">Explore on my own</button>
+        </div>
+    </section>
 </div>
 
 <!-- COURSE OPTIONS MODAL -->
@@ -441,18 +785,18 @@ details.activity-group[open] .activity-arrow::before { content: 'v'; }
             <h3 class="modal-title" id="modal-course-name">Course</h3>
             <button onclick="closeModal()" style="font-size:22px;background:none;border:none;color:var(--mut);cursor:pointer;">✕</button>
         </div>
-        
+
         <label style="font-size:12px;color:var(--mut);font-weight:600;">RENAME FOLDER</label>
         <input type="text" id="modal-rename-input" placeholder="New Folder Name">
 
         <label style="font-size:12px;color:var(--mut);font-weight:600;margin-top:10px;display:block;">MANUAL FOCUS (60/40 MIX)</label>
         <button type="button" id="modal-focus-btn" class="focus-modal-btn" onclick="toggleModalFocus()"></button>
         <div id="modal-focus-note" style="font-size:11px;color:var(--mut);min-height:14px;margin-bottom:6px;"></div>
-        
+
         <label style="font-size:12px;color:var(--mut);font-weight:600;margin-top:6px;display:block;">EXAM DATE</label>
         <input type="date" id="modal-date-input" onchange="modalDateChanged()">
         <div id="modal-countdown" style="text-align:center;font-size:13px;margin-top:5px;font-weight:600;"></div>
-        
+
         <button class="btn" onclick="saveCourseSettings()" style="margin-top:18px;">Save Changes</button>
         <button type="button" class="btn btn-grey" onclick="cleanFolderDuplicateNumbers()" style="margin-top:10px;">🧹 Clean Duplicate Numbers</button>
         <button class="btn btn-red" onclick="deleteCourseFromModal()" style="margin-top:10px;">🗑️ Delete Entire Course</button>
@@ -528,6 +872,8 @@ let isTroubleMode = false;
 let isStarMode = false;
 let isListView = false;
 let activeTab = 'dashboard';
+let isDarkMode = false;
+try { isDarkMode = localStorage.getItem('medSRS_theme') === 'dark'; } catch (e) {}
 let openFolders = new Set();
 let filterOpenFolders = new Set();
 let isRenderingDashboard = false;
@@ -577,6 +923,7 @@ try {
                 lockKey: pq.lockKey || '',
                 focusKey: pq.focusKey || ''
             };
+            isCramMode = !!pq.cram;
         }
     }
 } catch (e) {}
@@ -648,6 +995,24 @@ function cleanupEmptyCourses() {
     saveOpenFolders();
 }
 
+/* --- THEME --- */
+function applyTheme() {
+    document.body.classList.toggle('theme-dark', isDarkMode);
+    const button = document.getElementById('theme-toggle');
+    if (!button) return;
+    const label = isDarkMode ? 'Switch to light mode' : 'Switch to dark mode';
+    button.innerText = isDarkMode ? '☼ Light mode' : '☾ Dark mode';
+    button.setAttribute('aria-label', label);
+    button.setAttribute('aria-pressed', String(isDarkMode));
+    button.title = label;
+}
+
+function toggleTheme() {
+    isDarkMode = !isDarkMode;
+    applyTheme();
+    try { localStorage.setItem('medSRS_theme', isDarkMode ? 'dark' : 'light'); } catch (e) {}
+}
+
 /* --- NAVIGATION & FILTERS --- */
 function showTab(t) {
     if (!['dashboard', 'review', 'history', 'add'].includes(t)) t = 'dashboard';
@@ -660,14 +1025,16 @@ function showTab(t) {
     try { localStorage.setItem('medSRS_activeTab', activeTab); } catch (e) {}
 
     document.querySelectorAll('.tab-content').forEach(e => e.classList.add('hide'));
-    document.querySelectorAll('.nav-btn').forEach(e => e.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(e => { e.classList.remove('active'); e.removeAttribute('aria-current'); });
     document.getElementById(t).classList.remove('hide');
 
     let btnId = 'nav-dash';
     if (t === 'review') btnId = 'nav-rev';
     if (t === 'add') btnId = 'nav-add';
     if (t === 'history') btnId = 'nav-hist';
-    document.getElementById(btnId).classList.add('active');
+    const activeNavButton = document.getElementById(btnId);
+    activeNavButton.classList.add('active');
+    activeNavButton.setAttribute('aria-current', 'page');
 
     if (t === 'dashboard') renderDashboard();
     if (t === 'review') renderTodayMix();
@@ -1492,7 +1859,7 @@ function renderDashboard() {
                     <div>
                         <div class="code">
                             <span>
-                                ${escHtml(m.course)} ${String(m.number).padStart(2, '0')} 
+                                ${escHtml(m.course)} ${String(m.number).padStart(2, '0')}&nbsp;
                                 <span class="reps-badge">R:${m.reps}</span>
                                 ${warnBadge}
                             </span>
@@ -1871,37 +2238,132 @@ function bulkImport() {
 }
 
 function exportData() {
-    const data = JSON.stringify(materials);
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(data).then(() => {
-            showStatus("✅ Copied to clipboard!");
-        }).catch(() => { prompt("Copy your backup data:", data); });
-    } else {
-        prompt("Copy your backup data:", data);
-    }
+    const preferences = {
+        dailyGoal: document.getElementById('dailyGoal').value || localStorage.getItem('medSRS_goal') || '2',
+        listView: isListView,
+        activeTab,
+        openFolders: [...openFolders],
+        isCramMode,
+        theme: isDarkMode ? 'dark' : 'light'
+    };
+    const backup = {
+        format: 'study-companion-backup',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        data: {
+            materials, stats, courseDates, focusedCourses, dailyQueue,
+            historyLog, courseReviewCounts, dailyStats, lastReviewedCourse,
+            preferences
+        }
+    };
+    const file = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `study-companion-backup-${getLocalISO()}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showStatus('Complete backup downloaded. Keep it somewhere safe.');
 }
 
 function importData() {
-    const d = prompt("Paste backup code:");
-    if (!d) return;
+    const input = document.getElementById('backup-file-input');
+    if (!input) return;
+    input.value = '';
+    input.click();
+}
+
+async function restoreBackupFromFile() {
+    const input = document.getElementById('backup-file-input');
+    const file = input && input.files ? input.files[0] : null;
+    if (!file) return;
+
     try {
-        const p = JSON.parse(d);
-        if (Array.isArray(p)) {
-            p.forEach(m => {
-                if (m.starred === undefined) m.starred = false;
-                if (m.reps === undefined) m.reps = 0;
-                if (m.interval === undefined) m.interval = 1;
-                if (m.ease === undefined) m.ease = 2.5;
-                if (!m.nextReview) m.nextReview = getLocalISO();
-            });
-            materials = p;
-            dailyQueue = { date: new Date().toDateString(), ids: [], forcedIds: [], bonusIds: [], cram: isCramMode, lockKey: '', focusKey: '' };
-            saveData();
-            updateGlobalAlert();
-            showTab('dashboard');
+        const parsed = JSON.parse(await file.text());
+        let data;
+        let legacyMaterialsOnly = false;
+        if (parsed && parsed.format === 'study-companion-backup' && parsed.version === 1 && parsed.data && typeof parsed.data === 'object') {
+            data = parsed.data;
+        } else if (Array.isArray(parsed)) {
+            // Continue to accept material-only backups created by the previous version.
+            data = { materials: parsed };
+            legacyMaterialsOnly = true;
+        } else {
+            throw new Error('This is not a recognized Study Companion backup.');
         }
-    } catch (e) {
-        showStatus("Invalid backup data.", true);
+        if (!Array.isArray(data.materials) || data.materials.some(m => !m || typeof m !== 'object' || !String(m.course || '').trim() || !String(m.title || '').trim() || !Number.isFinite(Number(m.number)))) {
+            throw new Error('The backup does not contain a valid materials list.');
+        }
+
+        const confirmText = legacyMaterialsOnly
+            ? `This older backup contains materials only, not review history or settings. Replace your current ${materials.length} material${materials.length === 1 ? '' : 's'} with ${data.materials.length}?`
+            : `Restore ${data.materials.length} materials and the saved reviews, progress, exam settings, and preferences? This replaces the data currently in this browser.`;
+        if (!confirm(confirmText)) return;
+
+        const isRecord = value => value && typeof value === 'object' && !Array.isArray(value);
+        const defaults = { interval: 1, ease: 2.5, reps: 0, starred: false };
+        materials = data.materials.map(m => ({
+            ...defaults,
+            ...m,
+            id: m.id ?? (Date.now() + Math.random()),
+            course: String(m.course).trim(),
+            number: Number(m.number),
+            title: String(m.title).trim(),
+            nextReview: m.nextReview || getLocalISO()
+        }));
+        stats = isRecord(data.stats) ? data.stats : { date: new Date().toDateString(), reviewed: 0, streak: 0 };
+        courseDates = isRecord(data.courseDates) ? data.courseDates : {};
+        focusedCourses = isRecord(data.focusedCourses) ? data.focusedCourses : {};
+        const q = isRecord(data.dailyQueue) ? data.dailyQueue : {};
+        dailyQueue = {
+            date: q.date || new Date().toDateString(),
+            ids: Array.isArray(q.ids) ? q.ids : [],
+            forcedIds: Array.isArray(q.forcedIds) ? q.forcedIds : [],
+            bonusIds: Array.isArray(q.bonusIds) ? q.bonusIds : [],
+            cram: !!q.cram,
+            lockKey: q.lockKey || '',
+            focusKey: q.focusKey || ''
+        };
+        historyLog = Array.isArray(data.historyLog) ? data.historyLog : [];
+        courseReviewCounts = isRecord(data.courseReviewCounts) ? data.courseReviewCounts : {};
+        dailyStats = isRecord(data.dailyStats) ? data.dailyStats : {};
+        lastReviewedCourse = String(data.lastReviewedCourse || '');
+
+        const preferences = isRecord(data.preferences) ? data.preferences : {};
+        if (!legacyMaterialsOnly && (preferences.theme === 'dark' || preferences.theme === 'light')) {
+            isDarkMode = preferences.theme === 'dark';
+            try { localStorage.setItem('medSRS_theme', preferences.theme); } catch (e) {}
+        }
+        applyTheme();
+        const goal = Math.max(1, parseInt(preferences.dailyGoal, 10) || 2);
+        document.getElementById('dailyGoal').value = goal;
+        try { localStorage.setItem('medSRS_goal', String(goal)); } catch (e) {}
+        isListView = !!preferences.listView;
+        isCramMode = !!preferences.isCramMode || dailyQueue.cram;
+        dailyQueue.cram = isCramMode;
+        activeTab = ['dashboard', 'review', 'history', 'add'].includes(preferences.activeTab) ? preferences.activeTab : 'dashboard';
+        openFolders = new Set(Array.isArray(preferences.openFolders) ? preferences.openFolders : []);
+        filterOpenFolders.clear();
+        selectedIds.clear();
+        selectMode = false;
+        isStarMode = false;
+        isTroubleMode = false;
+        try {
+            localStorage.setItem('medSRS_listView', String(isListView));
+            localStorage.setItem('medSRS_activeTab', activeTab);
+            localStorage.setItem('medSRS_openFolders', JSON.stringify([...openFolders]));
+        } catch (e) {}
+        saveData();
+        updateGlobalAlert();
+        updateBatchBar();
+        showStatus('Backup restored. Refreshing your tracker…');
+        setTimeout(() => window.location.reload(), 350);
+    } catch (error) {
+        showStatus(error && error.message ? error.message : 'Could not read that backup file.', true);
+    } finally {
+        if (input) input.value = '';
     }
 }
 
@@ -2084,7 +2546,9 @@ function renderTodayMix() {
     document.getElementById('streak-count').innerText = stats.streak;
     document.getElementById('reviewed-count').innerText = stats.reviewed;
     document.getElementById('goal-count').innerText = goal;
-    document.getElementById('progress-bar').style.width = `${Math.min((stats.reviewed / goal) * 100, 100)}%`;
+    const progressPercent = Math.min((stats.reviewed / goal) * 100, 100);
+    document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+    document.querySelector('.progress-container').setAttribute('aria-valuenow', String(Math.round(progressPercent)));
 
     const matById = new Map(materials.map(m => [String(m.id), m]));
 
@@ -2241,7 +2705,7 @@ function renderTodayMix() {
         html += `<div class="mix-card ${cardClass}">
             <div class="mix-header">
                 <div style="font-weight:700;font-size:16px;color:#fff;">
-                    ${escHtml(m.course)} ${String(m.number).padStart(2, '0')} 
+                    ${escHtml(m.course)} ${String(m.number).padStart(2, '0')}&nbsp;
                     <span class="reps-badge" style="margin-left:5px;">Reps: ${m.reps}</span>
                     ${warnBadge}
                 </div>
@@ -2340,10 +2804,64 @@ function processReview(id, q) {
     renderTodayMix();
 }
 
+/* --- FIRST-USE GUIDE --- */
+let guideReturnFocus = null;
+function openGuide() {
+    const overlay = document.getElementById('guide-modal');
+    if (!overlay) return;
+    guideReturnFocus = document.activeElement;
+    overlay.hidden = false;
+    overlay.setAttribute('aria-hidden', 'false');
+    overlay.classList.add('show');
+    document.getElementById('guide-close').focus();
+}
+
+function closeGuide() {
+    const overlay = document.getElementById('guide-modal');
+    if (!overlay) return;
+    overlay.classList.remove('show');
+    overlay.hidden = true;
+    overlay.setAttribute('aria-hidden', 'true');
+    try { localStorage.setItem('medSRS_guideSeen', 'true'); } catch (e) {}
+    if (guideReturnFocus && typeof guideReturnFocus.focus === 'function') guideReturnFocus.focus();
+}
+
+function handleGuideBackdrop(event) {
+    if (event.target === document.getElementById('guide-modal')) closeGuide();
+}
+
+document.addEventListener('keydown', event => {
+    const overlay = document.getElementById('guide-modal');
+    if (!overlay || overlay.hidden) return;
+    if (event.key === 'Escape') {
+        closeGuide();
+        return;
+    }
+    if (event.key === 'Tab') {
+        const focusable = [...overlay.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter(el => el.offsetParent !== null);
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    }
+});
+
 /* --- BOOT --- */
+applyTheme();
 document.getElementById('view-btn').innerText = isListView ? '⊞' : '☰';
 updateGlobalAlert();
 showTab(activeTab);
+try {
+    if (localStorage.getItem('medSRS_guideSeen') !== 'true') setTimeout(openGuide, 350);
+} catch (e) {
+    setTimeout(openGuide, 350);
+}
 </script>
 </body>
 </html>
