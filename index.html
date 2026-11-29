@@ -253,6 +253,31 @@ details.course-group[open] summary { border-bottom: 1px solid var(--bord); }
 .goal-setting input { width: 60px; margin: 0; padding: 8px; text-align: center; font-weight: 700; font-size: 16px; }
 .hide { display: none !important; }
 
+/* Home Today summary & Undo toast */
+.today-card { margin: 0 0 22px; padding: 19px; border: 1px solid var(--bord); border-radius: 18px; background: linear-gradient(135deg, rgba(77, 118, 89, .10), transparent 78%), var(--cbg); box-shadow: var(--shadow-soft); }
+.today-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.today-card h2 { margin: 0; font-size: 20px; }
+.today-eyebrow { margin: 0 0 3px; color: var(--mut); font-size: 10px; font-weight: 700; letter-spacing: .11em; }
+.today-due-count { color: var(--pri); font-size: 30px; font-weight: 700; line-height: 1.1; text-align: right; }
+.today-due-label { margin: 2px 0 15px; color: var(--mut); font-size: 12px; text-align: right; }
+.today-goal-row { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 7px; font-size: 13px; }
+.today-goal-row span { color: var(--mut); }
+.today-goal-row strong { color: var(--txt); }
+.today-progress { height: 9px; margin-bottom: 15px; }
+.today-progress .progress-bar { background: linear-gradient(90deg, #729777, #4d8060); }
+.today-mix-button { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border: 0; border-radius: 11px; background: var(--pri); color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.today-mix-button span { font-size: 18px; }
+.undo-toast { position: fixed; z-index: 150; left: 50%; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: min(500px, calc(100vw - 24px)); display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; border: 1px solid var(--bord); border-radius: 14px; background: var(--cbg); color: var(--txt); box-shadow: 0 10px 30px rgba(26, 37, 28, .20); }
+.undo-toast[hidden] { display: none; }
+.undo-toast-copy { min-width: 0; }
+.undo-toast-message { display: block; font-size: 13px; font-weight: 600; line-height: 1.35; }
+.undo-toast-countdown { display: block; margin-top: 2px; color: var(--mut); font-size: 11px; }
+.undo-toast-actions { display: flex; align-items: center; flex-shrink: 0; gap: 6px; }
+.undo-button, .undo-dismiss { min-height: 38px; border-radius: 9px; font: inherit; font-weight: 700; cursor: pointer; }
+.undo-button { padding: 7px 13px; border: 1px solid var(--pri); background: var(--pri); color: #fff; }
+.undo-dismiss { width: 36px; padding: 5px; border: 1px solid var(--bord); background: transparent; color: var(--mut); font-size: 19px; }
+@media (max-width: 420px) { .today-card { padding: 16px; } .undo-toast { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); } }
+
 /* HISTORY TAB STYLES */
 .section-title { font-size: 14px; font-weight: 700; color: var(--mut); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; margin-top: 20px; }
 .heatmap-container { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; background: var(--cbg); padding: 15px; border-radius: 12px; border: 1px solid var(--bord); }
@@ -617,6 +642,7 @@ body.theme-dark .nav-btn.active { color: #b6d1ae; }
 body.theme-dark .modal-content { background: var(--cbg); border-color: var(--bord); }
 body.theme-dark .guide-link { background: #2b382e; color: #c7ddc0; border-color: #506550; }
 body.theme-dark .theme-toggle { background: #304233; color: #d0e2c9; border-color: #5e775e; }
+body.theme-dark .today-mix-button, body.theme-dark .undo-button { color: #17231a; }
 body.theme-dark .guide-overlay { background: rgba(4, 8, 5, .72); }
 body.theme-dark .guide-dialog { background: #202923; color: var(--txt); border-color: #465348; }
 body.theme-dark .guide-close { background: #2b352d; }
@@ -654,6 +680,16 @@ body.theme-dark .mix-btn[style*="var(--pri)"], body.theme-dark .mix-btn[style*="
             </div>
         </div>
         <div class="subtitle">Small, steady sessions add up. Pick one topic and begin.</div>
+
+        <section class="today-card" aria-labelledby="today-card-title">
+            <div class="today-card-top">
+                <div><p class="today-eyebrow">YOUR DAILY CHECK-IN</p><h2 id="today-card-title">Today</h2></div>
+                <div><div class="today-due-count" id="today-due-count">0</div><div class="today-due-label" id="today-due-label">topics due</div></div>
+            </div>
+            <div class="today-goal-row"><span>Daily goal</span><strong id="today-goal-count">0 of 2 reviews</strong></div>
+            <div class="progress-container today-progress" id="today-progress" role="progressbar" aria-label="Today’s review goal progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0 of 2 reviews completed"><div class="progress-bar" id="today-progress-bar"></div></div>
+            <button type="button" class="today-mix-button" onclick="showTab('review')">Open Today’s Mix <span aria-hidden="true">→</span></button>
+        </section>
 
         <div class="toolbar">
             <input type="text" id="searchBar" placeholder="Search courses and topics" aria-label="Search courses and topics" oninput="renderDashboard()">
@@ -754,6 +790,14 @@ body.theme-dark .mix-btn[style*="var(--pri)"], body.theme-dark .mix-btn[style*="
     <button class="nav-btn" onclick="showTab('history')" id="nav-hist"><span class="icon">📊</span>History</button>
     <button class="nav-btn" onclick="showTab('add')" id="nav-add"><span class="icon">⚙️</span>Manage</button>
 </nav>
+
+<div id="undo-toast" class="undo-toast" role="status" aria-live="polite" aria-atomic="true" hidden>
+    <div class="undo-toast-copy"><span id="undo-toast-message" class="undo-toast-message"></span><span id="undo-toast-countdown" class="undo-toast-countdown" aria-hidden="true"></span></div>
+    <div class="undo-toast-actions">
+        <button type="button" class="undo-button" onclick="undoLastAction()">Undo</button>
+        <button type="button" class="undo-dismiss" aria-label="Dismiss undo notification" onclick="dismissUndoToast()">×</button>
+    </div>
+</div>
 
 <!-- FIRST-USE QUICK GUIDE -->
 <div class="guide-overlay" id="guide-modal" hidden aria-hidden="true" onclick="handleGuideBackdrop(event)">
@@ -884,6 +928,10 @@ let selectedIds = new Set();
 let activeModalCourse = '';
 let modalFocusState = false;
 let lastReviewedCourse = '';
+let undoAction = null;
+let undoExpiryTimer = null;
+let undoCountdownTimer = null;
+let undoExpiresAt = 0;
 
 // History State
 let historyLog = [];
@@ -969,6 +1017,77 @@ function saveQueue() {
 
 function saveOpenFolders() {
     try { localStorage.setItem('medSRS_openFolders', JSON.stringify([...openFolders])); } catch (e) {}
+}
+
+function captureUndoSnapshot() {
+    return JSON.parse(JSON.stringify({
+        materials, courseDates, focusedCourses, stats, dailyQueue, isCramMode,
+        historyLog, courseReviewCounts, dailyStats, lastReviewedCourse,
+        openFolders: [...openFolders], filterOpenFolders: [...filterOpenFolders],
+        selectedIds: [...selectedIds], selectMode,
+        dailyGoal: document.getElementById('dailyGoal')?.value || '2'
+    }));
+}
+
+function dismissUndoToast() {
+    undoAction = null;
+    clearTimeout(undoExpiryTimer);
+    clearInterval(undoCountdownTimer);
+    undoExpiryTimer = null;
+    undoCountdownTimer = null;
+    undoExpiresAt = 0;
+    const toast = document.getElementById('undo-toast');
+    if (toast) toast.hidden = true;
+}
+
+function invalidateUndo() { dismissUndoToast(); }
+
+function offerUndo(snapshot, message) {
+    dismissUndoToast();
+    undoAction = snapshot;
+    const toast = document.getElementById('undo-toast');
+    const messageEl = document.getElementById('undo-toast-message');
+    const countdownEl = document.getElementById('undo-toast-countdown');
+    if (!toast || !messageEl || !countdownEl) return;
+    messageEl.textContent = `${message} Undo is available for 15 seconds.`;
+    toast.hidden = false;
+    undoExpiresAt = Date.now() + 15000;
+    const updateCountdown = () => {
+        const seconds = Math.max(0, Math.ceil((undoExpiresAt - Date.now()) / 1000));
+        countdownEl.textContent = seconds ? `Closes in ${seconds}s` : '';
+    };
+    updateCountdown();
+    undoCountdownTimer = setInterval(updateCountdown, 1000);
+    undoExpiryTimer = setTimeout(dismissUndoToast, 15000);
+}
+
+function undoLastAction() {
+    if (!undoAction || Date.now() >= undoExpiresAt) { dismissUndoToast(); return; }
+    const snapshot = undoAction;
+    dismissUndoToast();
+    materials = snapshot.materials;
+    courseDates = snapshot.courseDates;
+    focusedCourses = snapshot.focusedCourses;
+    stats = snapshot.stats;
+    dailyQueue = snapshot.dailyQueue;
+    isCramMode = snapshot.isCramMode;
+    historyLog = snapshot.historyLog;
+    courseReviewCounts = snapshot.courseReviewCounts;
+    dailyStats = snapshot.dailyStats;
+    lastReviewedCourse = snapshot.lastReviewedCourse;
+    openFolders = new Set(snapshot.openFolders);
+    filterOpenFolders = new Set(snapshot.filterOpenFolders);
+    selectedIds = new Set(snapshot.selectedIds);
+    selectMode = snapshot.selectMode;
+    const goalInput = document.getElementById('dailyGoal');
+    if (goalInput) goalInput.value = snapshot.dailyGoal;
+    try { localStorage.setItem('medSRS_goal', String(snapshot.dailyGoal)); } catch (e) {}
+    saveOpenFolders();
+    saveData();
+    updateGlobalAlert();
+    updateBatchBar();
+    if (activeTab === 'review') renderTodayMix();
+    if (activeTab === 'history') renderHistory();
 }
 
 function saveData() {
@@ -1413,6 +1532,7 @@ function saveCourseSettings() {
     let newName = sanitizeInputText(document.getElementById('modal-rename-input').value).toUpperCase().trim();
     let newDate = document.getElementById('modal-date-input').value;
     if (!newName) return;
+    invalidateUndo();
 
     if (newName !== activeModalCourse) {
         materials.forEach(m => { if (m.course === activeModalCourse) m.course = newName; });
@@ -1464,6 +1584,7 @@ function cleanFolderDuplicateNumbers() {
         return;
     }
 
+    invalidateUndo();
     saveData();
     if (activeTab === 'review') renderTodayMix();
     showStatus(`✅ Cleaned ${cleaned} title${cleaned === 1 ? '' : 's'} in ${activeModalCourse}!`);
@@ -1474,6 +1595,8 @@ function deleteCourseFromModal() {
     const count = materials.filter(m => m.course === activeModalCourse).length;
     if (!confirm(`Delete entire "${activeModalCourse}" folder (${count} item${count === 1 ? '' : 's'})? Your review history & course totals will stay intact.`)) return;
 
+    const undoSnapshot = captureUndoSnapshot();
+    const deletedCourse = activeModalCourse;
     const removedIds = new Set(materials.filter(m => m.course === activeModalCourse).map(m => String(m.id)));
     materials = materials.filter(m => m.course !== activeModalCourse);
     dailyQueue.ids = dailyQueue.ids.filter(qid => !removedIds.has(String(qid)));
@@ -1491,6 +1614,7 @@ function deleteCourseFromModal() {
     updateGlobalAlert();
     updateBatchBar();
     closeModal();
+    offerUndo(undoSnapshot, `Deleted the ${deletedCourse} course and its topics.`);
 }
 
 /* --- MULTI-SELECT BATCH DELETE --- */
@@ -1525,6 +1649,7 @@ function updateBatchBar() {
 }
 
 function toggleSelectMode() {
+    invalidateUndo();
     selectMode = !selectMode;
     if (!selectMode) selectedIds.clear();
     updateBatchBar();
@@ -1532,6 +1657,7 @@ function toggleSelectMode() {
 }
 
 function toggleSelectItem(id) {
+    invalidateUndo();
     const key = String(id);
     if (selectedIds.has(key)) selectedIds.delete(key);
     else selectedIds.add(key);
@@ -1540,6 +1666,7 @@ function toggleSelectItem(id) {
 }
 
 function toggleSelectCourse(course) {
+    invalidateUndo();
     const courseItems = getFilteredMaterials().filter(m => m.course === course);
     const allSelected = courseItems.length > 0 && courseItems.every(m => selectedIds.has(String(m.id)));
     courseItems.forEach(m => {
@@ -1554,6 +1681,8 @@ function toggleSelectCourse(course) {
 function deleteSelected() {
     if (selectedIds.size === 0) return;
     if (!confirm(`Delete ${selectedIds.size} selected item${selectedIds.size === 1 ? '' : 's'}?`)) return;
+    const deletedCount = selectedIds.size;
+    const undoSnapshot = captureUndoSnapshot();
     materials = materials.filter(m => !selectedIds.has(String(m.id)));
     dailyQueue.ids = dailyQueue.ids.filter(qid => !selectedIds.has(String(qid)));
     dailyQueue.forcedIds = dailyQueue.forcedIds.filter(qid => !selectedIds.has(String(qid)));
@@ -1564,6 +1693,7 @@ function deleteSelected() {
     saveData();
     updateGlobalAlert();
     updateBatchBar();
+    offerUndo(undoSnapshot, `Deleted ${deletedCount} selected ${deletedCount === 1 ? 'topic' : 'topics'}.`);
 }
 
 /* --- DASHBOARD & FOLDER STATE --- */
@@ -1572,6 +1702,7 @@ function handleFolderToggle(course, isOpen) {
     const searchQuery = document.getElementById('searchBar').value.trim();
     if (searchQuery.length > 0) return;
 
+    invalidateUndo();
     if (isTroubleMode || isStarMode) {
         if (isOpen) filterOpenFolders.add(course);
         else filterOpenFolders.delete(course);
@@ -1635,6 +1766,7 @@ function addMaterialToFolder(course, idx) {
             return;
         }
 
+        invalidateUndo();
         materials.push({
             id: Date.now() + Math.random(),
             course: course,
@@ -1675,6 +1807,7 @@ function addMaterialToFolder(course, idx) {
             if (usedNums.has(parsed.num)) {
                 skipped++;
             } else {
+                invalidateUndo();
                 materials.push({
                     id: Date.now() + Math.random(),
                     course: course,
@@ -1701,6 +1834,7 @@ function addMaterialToFolder(course, idx) {
             if (usedNums.has(targetNum)) {
                 skipped++;
             } else {
+                invalidateUndo();
                 materials.push({
                     id: Date.now() + Math.random(),
                     course: course,
@@ -1717,6 +1851,7 @@ function addMaterialToFolder(course, idx) {
             }
         } else {
             while (usedNums.has(autoNum)) autoNum++;
+            invalidateUndo();
             materials.push({
                 id: Date.now() + Math.random(),
                 course: course,
@@ -1751,6 +1886,7 @@ function addMaterialToFolder(course, idx) {
 function renderDashboard() {
     isRenderingDashboard = true;
     try {
+        renderTodaySummary();
         const container = document.getElementById('list-container');
         const searchQuery = document.getElementById('searchBar').value.toLowerCase().trim();
         const isFilterActive = isTroubleMode || isStarMode;
@@ -1891,6 +2027,7 @@ function toggleStar(id, event) {
     if (event) event.stopPropagation();
     let m = materials.find(x => String(x.id) === String(id));
     if (m) {
+        invalidateUndo();
         m.starred = !m.starred;
         saveData();
         if (activeTab === 'review') renderTodayMix();
@@ -1902,6 +2039,7 @@ function forceRead(id, event) {
     let m = materials.find(x => String(x.id) === String(id));
     if (!m) return;
 
+    invalidateUndo();
     const key = String(m.id);
     dailyQueue.ids = dailyQueue.ids.filter(qid => String(qid) !== key);
     dailyQueue.bonusIds = dailyQueue.bonusIds.filter(qid => String(qid) !== key);
@@ -2040,6 +2178,7 @@ function saveMaterial() {
         return;
     }
     showStatus("");
+    invalidateUndo();
     if (e) {
         const i = materials.findIndex(m => String(m.id) === String(e));
         if (i > -1) {
@@ -2088,6 +2227,10 @@ function resetForm() {
 
 function deleteMaterial(id) {
     if (!confirm("Delete this item?")) return;
+    const undoSnapshot = captureUndoSnapshot();
+    const deletedMaterial = materials.find(m => String(m.id) === String(id));
+    if (!deletedMaterial) return;
+    const deletedTitle = deletedMaterial.title;
     const key = String(id);
     selectedIds.delete(key);
     dailyQueue.ids = dailyQueue.ids.filter(qid => String(qid) !== key);
@@ -2098,6 +2241,7 @@ function deleteMaterial(id) {
     saveData();
     updateGlobalAlert();
     updateBatchBar();
+    offerUndo(undoSnapshot, `Deleted “${deletedTitle}”.`);
 }
 
 function bulkImport() {
@@ -2229,6 +2373,7 @@ function bulkImport() {
         return;
     }
 
+    invalidateUndo();
     saveData();
     updateGlobalAlert();
     document.getElementById('bulkData').value = '';
@@ -2303,6 +2448,7 @@ async function restoreBackupFromFile() {
         if (!confirm(confirmText)) return;
 
         const isRecord = value => value && typeof value === 'object' && !Array.isArray(value);
+        invalidateUndo();
         const defaults = { interval: 1, ease: 2.5, reps: 0, starred: false };
         materials = data.materials.map(m => ({
             ...defaults,
@@ -2369,6 +2515,7 @@ async function restoreBackupFromFile() {
 
 function deleteAllData() {
     if (!confirm("Delete ALL materials, dates, history, and reset focus?")) return;
+    const undoSnapshot = captureUndoSnapshot();
     materials = [];
     courseDates = {};
     focusedCourses = {};
@@ -2387,10 +2534,12 @@ function deleteAllData() {
     updateGlobalAlert();
     updateBatchBar();
     renderDashboard();
+    offerUndo(undoSnapshot, 'Deleted all study data.');
 }
 
 /* --- TODAY'S MIX & FAIR COURSE ROTATION ENGINE --- */
 function toggleCramMode() {
+    invalidateUndo();
     isCramMode = !isCramMode;
     const btn = document.getElementById('cram-btn');
     btn.innerText = `Cram Mode: ${isCramMode ? 'ON' : 'OFF'}`;
@@ -2402,6 +2551,7 @@ function toggleCramMode() {
 }
 
 function updateGoal() {
+    invalidateUndo();
     const val = Math.max(1, parseInt(document.getElementById('dailyGoal').value, 10) || 1);
     document.getElementById('dailyGoal').value = val;
     try { localStorage.setItem('medSRS_goal', String(val)); } catch (e) {}
@@ -2495,14 +2645,35 @@ function pickBalancedRecency(pool, count, existingItems, excludeIds, usedCourses
     return picked;
 }
 
-function readBonusDoc() {
+function getTodayDueMaterials() {
     const todayISO = getLocalISO();
     let due = isCramMode ? [...materials] : materials.filter(m => m.nextReview <= todayISO);
-
     const lockedCourses = [...new Set(materials.map(m => m.course))].filter(c => isLockedIn(c));
-    if (lockedCourses.length > 0) {
-        due = due.filter(m => lockedCourses.includes(m.course));
-    }
+    if (lockedCourses.length > 0) due = due.filter(m => lockedCourses.includes(m.course));
+    return due;
+}
+
+function renderTodaySummary() {
+    const countEl = document.getElementById('today-due-count');
+    const dueLabelEl = document.getElementById('today-due-label');
+    const goalCountEl = document.getElementById('today-goal-count');
+    const progressEl = document.getElementById('today-progress');
+    const progressBar = document.getElementById('today-progress-bar');
+    if (!countEl || !dueLabelEl || !goalCountEl || !progressEl || !progressBar) return;
+    const dueCount = getTodayDueMaterials().length;
+    const goal = Math.max(1, parseInt(document.getElementById('dailyGoal')?.value, 10) || 2);
+    const reviewed = Math.max(0, Number(stats.reviewed) || 0);
+    const progressPercent = Math.min((reviewed / goal) * 100, 100);
+    countEl.textContent = String(dueCount);
+    dueLabelEl.textContent = dueCount === 0 ? 'You’re all caught up for now' : `${dueCount} ${dueCount === 1 ? 'topic' : 'topics'} due with current settings`;
+    goalCountEl.textContent = `${reviewed} of ${goal} ${goal === 1 ? 'review' : 'reviews'}`;
+    progressBar.style.width = `${progressPercent}%`;
+    progressEl.setAttribute('aria-valuenow', String(Math.round(progressPercent)));
+    progressEl.setAttribute('aria-valuetext', `${reviewed} of ${goal} reviews completed (${Math.round(progressPercent)}%)`);
+}
+
+function readBonusDoc() {
+    let due = getTodayDueMaterials();
 
     const alreadyInQueue = new Set([
         ...dailyQueue.ids.map(String),
@@ -2531,6 +2702,7 @@ function readBonusDoc() {
     let usedCourses = lastReviewedCourse ? [lastReviewedCourse] : [];
     let picked = pickBalancedRecency(pickPool, 1, [], excludeIds, usedCourses);
     if (picked.length > 0) {
+        invalidateUndo();
         dailyQueue.bonusIds.push(picked[0].id);
         saveQueue();
         renderTodayMix();
@@ -2542,6 +2714,7 @@ function renderTodayMix() {
     const todayISO = getLocalISO();
     const todayStr = new Date().toDateString();
     const goal = Math.max(1, parseInt(document.getElementById('dailyGoal').value, 10) || 2);
+    renderTodaySummary();
 
     document.getElementById('streak-count').innerText = stats.streak;
     document.getElementById('reviewed-count').innerText = stats.reviewed;
@@ -2594,11 +2767,8 @@ function renderTodayMix() {
         return false;
     });
 
-    // 4. Determine due pool for normal queue
-    let due = isCramMode ? [...materials] : materials.filter(m => m.nextReview <= todayISO);
-    if (lockedCourses.length > 0) {
-        due = due.filter(m => lockedCourses.includes(m.course));
-    }
+    // 4. Determine due pool for normal queue using the same rules as the Home summary.
+    const due = getTodayDueMaterials();
 
     let quota = goal - stats.reviewed;
     if (quota <= 0 && isCramMode) quota = goal;
@@ -2775,6 +2945,7 @@ function logReviewActivity(m, rating) {
 function markMastered(id) {
     let m = materials.find(x => String(x.id) === String(id));
     if (!m) return;
+    invalidateUndo();
 
     m.interval = 60;
     m.nextReview = addDaysISO(60);
@@ -2790,6 +2961,10 @@ function processReview(id, q) {
     let m = materials.find(x => String(x.id) === String(id));
     if (!m) return;
 
+    const undoSnapshot = captureUndoSnapshot();
+    const reviewedTitle = m.title;
+    const ratingLabels = { 0: 'Again', 3: 'Hard', 4: 'Good', 5: 'Easy' };
+    const ratingLabel = ratingLabels[q] || 'review';
     const nextInterval = computeIntervalDays(m, q);
     m.interval = nextInterval;
     if (q >= 3) m.reps = (m.reps || 0) + 1;
@@ -2802,6 +2977,7 @@ function processReview(id, q) {
     logReviewActivity(m, q);
     saveData();
     renderTodayMix();
+    offerUndo(undoSnapshot, `Rated “${reviewedTitle}” ${ratingLabel}.`);
 }
 
 /* --- FIRST-USE GUIDE --- */
