@@ -159,6 +159,51 @@ details.course-group[open] summary { border-bottom: 1px solid var(--bord); }
 .settings-gear { background: transparent; border: none; font-size: 18px; cursor: pointer; padding: 4px; color: var(--mut); transition: color 0.2s; }
 .settings-gear:active { color: var(--txt); }
 
+/* In-Folder Quick Add Bar */
+.folder-add-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--bord);
+    background: rgba(11, 17, 32, 0.45);
+}
+.folder-add-num {
+    width: 54px !important;
+    margin: 0 !important;
+    padding: 8px 4px !important;
+    text-align: center;
+    font-weight: 700;
+    font-size: 13px !important;
+    border-radius: 8px !important;
+    flex-shrink: 0;
+}
+.folder-add-input {
+    flex-grow: 1;
+    min-height: 36px !important;
+    height: 36px;
+    margin: 0 !important;
+    padding: 8px 10px !important;
+    font-size: 13px !important;
+    line-height: 1.3;
+    border-radius: 8px !important;
+    resize: none;
+    overflow: hidden;
+}
+.folder-add-btn {
+    background: var(--pri);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 0 12px;
+    height: 36px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.folder-add-btn:active { opacity: 0.75; }
+
 /* Mastery Progress Bar */
 .mastery-bar-bg { width: 55px; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; display: inline-block; vertical-align: middle; }
 .mastery-bar-fill { height: 100%; background: var(--suc); border-radius: 3px; }
@@ -368,7 +413,7 @@ details.activity-group[open] .activity-arrow::before { content: 'v'; }
         <hr style="border-color:var(--bord);margin:30px 0">
         
         <h2 style="font-size:16px;margin-bottom:5px;">Bulk Import</h2>
-        <small style="color:var(--mut);font-size:12px;display:block;margin-bottom:10px;">Put folder name on its own line (spaces/numbers allowed), then numbered topics below it (e.g. 1. Topic Name).</small>
+        <small style="color:var(--mut);font-size:12px;display:block;margin-bottom:10px;">Paste folder name on top, then numbered or unnumbered topics below (supports bullets, Lec/Topic prefixes, and multiple courses at once).</small>
         <textarea id="bulkData" placeholder="COURSE CODE/TITLE&#10;&#10;1. TOPIC 1&#10;2. TOPIC 2&#10;3. TOPIC 3"></textarea>
         <button class="btn btn-grey" id="import-btn" onclick="bulkImport()">Import All</button>
         
@@ -415,6 +460,18 @@ details.activity-group[open] .activity-arrow::before { content: 'v'; }
 
 <script>
 window.onerror = function(m) { document.getElementById('debug-error').innerText = "Error: " + m; return false; };
+
+let statusTimer = null;
+function showStatus(msg, isError = false) {
+    const el = document.getElementById('debug-error');
+    if (!el) return;
+    el.innerText = msg;
+    el.style.color = isError ? '#ef4444' : 'var(--suc)';
+    if (statusTimer) clearTimeout(statusTimer);
+    if (msg && !isError) {
+        statusTimer = setTimeout(() => { el.innerText = ''; }, 4500);
+    }
+}
 
 /* --- DATE HELPERS (LOCAL TIME) --- */
 function getLocalISO(d = new Date()) {
@@ -665,6 +722,14 @@ function getCourseMasteryRatio(course) {
     if (courseItems.length === 0) return 0;
     const masteredCount = courseItems.filter(m => m.reps >= 2).length;
     return masteredCount / courseItems.length;
+}
+
+function getNextCourseNumber(course) {
+    const courseItems = materials.filter(m => m.course === course);
+    if (courseItems.length === 0) return 1;
+    let maxNum = 0;
+    courseItems.forEach(m => { if (m.number > maxNum) maxNum = m.number; });
+    return maxNum + 1;
 }
 
 // Higher rank = longer untouched (Infinity if never reviewed in historyLog)
@@ -1018,7 +1083,6 @@ function deleteCourseFromModal() {
 
     delete courseDates[activeModalCourse];
     delete focusedCourses[activeModalCourse];
-    // Preserve courseReviewCounts, dailyStats, and historyLog so re-importing merges cleanly
     openFolders.delete(activeModalCourse);
     filterOpenFolders.delete(activeModalCourse);
     saveOpenFolders();
@@ -1119,6 +1183,171 @@ function handleFolderToggle(course, isOpen) {
     saveOpenFolders();
 }
 
+function handleFolderAddKey(e, course, idx) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        addMaterialToFolder(course, idx);
+    }
+}
+
+function addMaterialToFolder(course, idx) {
+    const numEl = document.getElementById(`add-num-${idx}`);
+    const titleEl = document.getElementById(`add-title-${idx}`);
+    if (!numEl || !titleEl) return;
+
+    const rawText = titleEl.value.replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\r/g, '').trim();
+    if (!rawText) {
+        showStatus("Type or paste a topic name first.", true);
+        titleEl.focus();
+        return;
+    }
+
+    const startNum = parseInt(numEl.value, 10);
+    const usedNums = new Set(materials.filter(m => m.course === course).map(m => m.number));
+    const todayISO = getLocalISO();
+    const lines = rawText.split('\n').map(l => l.trim()).filter(Boolean);
+
+    // Single-line entry: strictly enforce chosen number (no duplicates)
+    if (lines.length === 1) {
+        if (isNaN(startNum) || startNum < 1) {
+            showStatus("Enter a valid number (1 or higher).", true);
+            numEl.focus();
+            return;
+        }
+        if (usedNums.has(startNum)) {
+            showStatus(`#${startNum} already exists in ${course}. Pick an unused number.`, true);
+            numEl.focus();
+            numEl.select();
+            return;
+        }
+
+        let cleanTitle = lines[0];
+        const parsedSingle = parseTopicLine(cleanTitle);
+        if (parsedSingle && parsedSingle.num === startNum) {
+            cleanTitle = parsedSingle.title;
+        } else {
+            cleanTitle = cleanTopicText(cleanTitle);
+        }
+
+        if (!cleanTitle) {
+            showStatus("Topic name cannot be empty.", true);
+            titleEl.focus();
+            return;
+        }
+
+        materials.push({
+            id: Date.now() + Math.random(),
+            course: course,
+            number: startNum,
+            title: cleanTitle,
+            nextReview: todayISO,
+            interval: 1,
+            ease: 2.5,
+            reps: 0,
+            starred: false
+        });
+
+        openFolders.add(course);
+        saveOpenFolders();
+        saveData();
+        updateGlobalAlert();
+        const filterNote = (isStarMode || isTroubleMode) ? " (clear filter to view)" : "";
+        showStatus(`✅ Added ${course} ${String(startNum).padStart(2, '0')}${filterNote}`);
+        return;
+    }
+
+    // Multi-line paste directly inside folder: supports numbered & unnumbered lines, never repeats numbers
+    let added = 0;
+    let skipped = 0;
+    let autoNum = (!isNaN(startNum) && startNum >= 1) ? startNum : getNextCourseNumber(course);
+    let pendingNum = null;
+
+    lines.forEach(line => {
+        const standalone = parseStandaloneNumber(line);
+        if (standalone !== null) {
+            pendingNum = standalone;
+            return;
+        }
+
+        const parsed = parseTopicLine(line);
+        if (parsed) {
+            pendingNum = null;
+            if (usedNums.has(parsed.num)) {
+                skipped++;
+            } else {
+                materials.push({
+                    id: Date.now() + Math.random(),
+                    course: course,
+                    number: parsed.num,
+                    title: parsed.title,
+                    nextReview: todayISO,
+                    interval: 1,
+                    ease: 2.5,
+                    reps: 0,
+                    starred: false
+                });
+                usedNums.add(parsed.num);
+                added++;
+            }
+            return;
+        }
+
+        const title = cleanTopicText(line);
+        if (!title) return;
+
+        if (pendingNum !== null) {
+            const targetNum = pendingNum;
+            pendingNum = null;
+            if (usedNums.has(targetNum)) {
+                skipped++;
+            } else {
+                materials.push({
+                    id: Date.now() + Math.random(),
+                    course: course,
+                    number: targetNum,
+                    title: title,
+                    nextReview: todayISO,
+                    interval: 1,
+                    ease: 2.5,
+                    reps: 0,
+                    starred: false
+                });
+                usedNums.add(targetNum);
+                added++;
+            }
+        } else {
+            while (usedNums.has(autoNum)) autoNum++;
+            materials.push({
+                id: Date.now() + Math.random(),
+                course: course,
+                number: autoNum,
+                title: title,
+                nextReview: todayISO,
+                interval: 1,
+                ease: 2.5,
+                reps: 0,
+                starred: false
+            });
+            usedNums.add(autoNum);
+            autoNum++;
+            added++;
+        }
+    });
+
+    if (added === 0 && skipped > 0) {
+        showStatus(`⚠️ 0 added — all ${skipped} number${skipped === 1 ? '' : 's'} already exist in ${course}.`, true);
+        return;
+    }
+
+    openFolders.add(course);
+    saveOpenFolders();
+    saveData();
+    updateGlobalAlert();
+    const skipNote = skipped > 0 ? ` (${skipped} duplicate${skipped === 1 ? '' : 's'} skipped)` : '';
+    const filterNote = (isStarMode || isTroubleMode) ? " — clear filter to view" : "";
+    showStatus(`✅ Added ${added} item${added === 1 ? '' : 's'} to ${course}${skipNote}${filterNote}`);
+}
+
 function renderDashboard() {
     isRenderingDashboard = true;
     try {
@@ -1163,7 +1392,7 @@ function renderDashboard() {
         });
 
         let html = '';
-        sortedCourses.forEach(course => {
+        sortedCourses.forEach((course, courseIdx) => {
             const safeCourseJs = escJs(course);
             const safeCourseHtml = escHtml(course);
 
@@ -1178,6 +1407,7 @@ function renderDashboard() {
             const diff = getDiffDays(course);
 
             let masteryPct = Math.round(getCourseMasteryRatio(course) * 100);
+            const nextNum = getNextCourseNumber(course);
 
             let focusBadge = isLockedIn(course)
                 ? `<span class="focus-pill">🚨 Lock-In</span>`
@@ -1240,7 +1470,16 @@ function renderDashboard() {
                     ${cardActions}
                 </div>`;
             });
-            html += `</div></details>`;
+
+            html += `</div>`;
+            if (!selectMode) {
+                html += `<div class="folder-add-bar" onclick="event.stopPropagation()">
+                    <input type="number" class="folder-add-num" id="add-num-${courseIdx}" value="${nextNum}" min="1" title="Topic number">
+                    <textarea rows="1" class="folder-add-input" id="add-title-${courseIdx}" placeholder="+ Add topic or paste list..." onkeydown="handleFolderAddKey(event, '${safeCourseJs}', ${courseIdx})"></textarea>
+                    <button type="button" class="folder-add-btn" onclick="addMaterialToFolder('${safeCourseJs}', ${courseIdx})">Add</button>
+                </div>`;
+            }
+            html += `</details>`;
         });
         container.innerHTML = html;
     } finally {
@@ -1274,18 +1513,91 @@ function forceRead(id, event) {
     showTab('review');
 }
 
-/* --- MANAGE TAB & BULK IMPORT --- */
+/* --- VERSATILE PARSER & BULK IMPORT --- */
+function cleanTopicText(raw) {
+    return String(raw ?? '')
+        .replace(/^[\s•·▪▸►\-\–\—\*\+]+/, '')
+        .replace(/[✅✓]/g, '')
+        .trim();
+}
+
+function parseStandaloneNumber(rawLine) {
+    const cleaned = String(rawLine ?? '').replace(/^[\s•·▪▸►\-\–\—\*\+]+/, '').trim();
+    const m = cleaned.match(/^(?:(?:lec(?:ture)?|topic|class|module|unit|part|session|week|wk|l|t)\s*\.?\s*)?[\(\[\{#]?\s*(\d{1,3})\s*[\)\]\}\.\:\-\–\—]*$/i);
+    if (!m) return null;
+    const num = parseInt(m[1], 10);
+    return isNaN(num) ? null : num;
+}
+
+function parseTopicLine(rawLine) {
+    const cleaned = String(rawLine ?? '').replace(/^[\s•·▪▸►\-\–\—\*\+]+/, '').trim();
+    if (!cleaned) return null;
+
+    // Bracketed numbers: (1) Title, [1] Title, Lec (1): Title
+    let m = cleaned.match(/^(?:(?:lec(?:ture)?|topic|class|module|unit|part|session|week|wk|l|t)\s*\.?\s*)?[\(\[\{#]\s*(\d{1,3})\s*[\)\]\}]\s*[\.\:\-\–\—]?\s*(.+)$/i);
+    if (m) {
+        const num = parseInt(m[1], 10);
+        const title = cleanTopicText(m[2].replace(/^[\s\.\-\–\—\)\:]+/, ''));
+        if (!isNaN(num) && title) return { num, title };
+    }
+
+    // Unbracketed numbers: 1. Title, 01) Title, 1: Title, 1 - Title, 1 – Title, 1 Title, Lec 1 - Title
+    m = cleaned.match(/^(?:(?:lec(?:ture)?|topic|class|module|unit|part|session|week|wk|l|t)\s*\.?\s*)?(\d{1,3})(?:[\.\)\:\–\—]\s*|\s+[\-\–\—]\s*|\-\s+|\s+)(.+)$/i);
+    if (m) {
+        const num = parseInt(m[1], 10);
+        const title = cleanTopicText(m[2].replace(/^[\s\.\-\–\—\)\:]+/, ''));
+        if (!isNaN(num) && title) return { num, title };
+    }
+
+    return null;
+}
+
+function normalizeFolderCandidate(rawLine) {
+    return String(rawLine ?? '')
+        .replace(/^[\s•·▪▸►\-\–\—\*\+]+/, '')
+        .replace(/[✅✓]/g, '')
+        .replace(/[:\-\–\—]+$/, '')
+        .trim()
+        .toUpperCase();
+}
+
+function isFolderHeaderLine(rawLine, sawBlankLine, hasCourse, existingCourses) {
+    const trimmed = rawLine.trim();
+    const hasBulletPrefix = /^[•·▪▸►\-\–\—\*\+]\s*/.test(trimmed);
+    const candidate = normalizeFolderCandidate(trimmed);
+    if (!candidate) return false;
+
+    // Line 1 (if not a numbered topic) always sets the folder
+    if (!hasCourse) return true;
+
+    // Explicit trailing colon (e.g., "MMB 2ND CA:")
+    if (!hasBulletPrefix && /:\s*$/.test(trimmed) && candidate.length <= 50) return true;
+
+    // Matches an already-existing folder in the tracker
+    if (!hasBulletPrefix && existingCourses.has(candidate)) return true;
+
+    // Standalone short ALL-CAPS header separated by a blank line (for multi-folder pastes)
+    if (sawBlankLine && !hasBulletPrefix && candidate.length <= 45 && trimmed === trimmed.toUpperCase() && /[A-Z]/.test(trimmed)) {
+        return true;
+    }
+
+    return false;
+}
+
 function saveMaterial() {
     const c = document.getElementById('courseCode').value.toUpperCase().trim();
-    const n = parseInt(document.getElementById('itemNumber').value);
+    const n = parseInt(document.getElementById('itemNumber').value, 10);
     const t = document.getElementById('title').value.trim();
     const e = document.getElementById('editId').value;
     if (!c || isNaN(n) || !t) {
-        document.getElementById('debug-error').innerText = "Fill all fields first.";
-        document.getElementById('debug-error').style.color = '#ef4444';
+        showStatus("Fill all fields first.", true);
         return;
     }
-    document.getElementById('debug-error').innerText = "";
+    if (materials.some(m => m.course === c && m.number === n && String(m.id) !== String(e))) {
+        showStatus(`#${n} already exists in ${c}. Pick an unused number.`, true);
+        return;
+    }
+    showStatus("");
     if (e) {
         const i = materials.findIndex(m => String(m.id) === String(e));
         if (i > -1) {
@@ -1348,28 +1660,51 @@ function deleteMaterial(id) {
 
 function bulkImport() {
     const text = document.getElementById('bulkData').value;
-    if (!text) return;
+    if (!text || !text.trim()) {
+        showStatus("Paste your course and topics first.", true);
+        return;
+    }
 
     let added = 0;
+    let skipped = 0;
     let currentCourse = "GEN";
+    let hasCourse = false;
+    let sawBlankLine = false;
+    let pendingNum = null;
     const todayISO = getLocalISO();
+    const existingCourses = new Set(materials.map(m => m.course));
     const lines = text.replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\r/g, '').split('\n');
 
-    lines.forEach(l => {
-        let t = l.trim();
-        if (!t) return;
+    lines.forEach(raw => {
+        const t = raw.trim();
+        if (!t) {
+            sawBlankLine = true;
+            return;
+        }
 
-        // Topic lines start with a number followed by a separator (., ), -, :, or space) and text
-        let itemMatch = t.match(/^(\d+)[\s\.\-\)\:]+(.+)$/);
-        if (itemMatch) {
-            let num = parseInt(itemMatch[1], 10);
-            let title = itemMatch[2].replace(/^[\s\.\-\)\:]+/, '').replace(/[✅✓]/g, '').trim();
-            if (title && !materials.some(m => m.course === currentCourse && m.number === num)) {
+        // 1. Standalone number line (e.g., "1." on its own line above the title)
+        const standalone = parseStandaloneNumber(t);
+        if (standalone !== null) {
+            pendingNum = standalone;
+            sawBlankLine = false;
+            return;
+        }
+
+        // 2. Numbered topic line (supports bullets, brackets, Lec/Topic prefixes, dashes, spaces)
+        const parsed = parseTopicLine(t);
+        if (parsed) {
+            pendingNum = null;
+            sawBlankLine = false;
+            if (!hasCourse) hasCourse = true;
+
+            if (materials.some(m => m.course === currentCourse && m.number === parsed.num)) {
+                skipped++;
+            } else {
                 materials.push({
                     id: Date.now() + Math.random(),
                     course: currentCourse,
-                    number: num,
-                    title: title,
+                    number: parsed.num,
+                    title: parsed.title,
                     nextReview: todayISO,
                     interval: 1,
                     ease: 2.5,
@@ -1378,18 +1713,84 @@ function bulkImport() {
                 });
                 added++;
             }
-        } else if (!/^\d+$/.test(t)) {
-            // Any non-numbered line (spaces, 5+ letters, alphanumeric like "CPT 1ST CA") sets the folder name
-            let folderName = t.replace(/[✅✓]/g, '').replace(/[:\-]+$/, '').trim().toUpperCase();
-            if (folderName) currentCourse = folderName;
+            return;
+        }
+
+        // 3. Pair with a standalone number from the previous line if present
+        if (pendingNum !== null) {
+            const num = pendingNum;
+            pendingNum = null;
+            sawBlankLine = false;
+            const title = cleanTopicText(t);
+            if (title) {
+                if (!hasCourse) hasCourse = true;
+                if (materials.some(m => m.course === currentCourse && m.number === num)) {
+                    skipped++;
+                } else {
+                    materials.push({
+                        id: Date.now() + Math.random(),
+                        course: currentCourse,
+                        number: num,
+                        title: title,
+                        nextReview: todayISO,
+                        interval: 1,
+                        ease: 2.5,
+                        reps: 0,
+                        starred: false
+                    });
+                    added++;
+                }
+            }
+            return;
+        }
+
+        // 4. Folder header (Line 1, existing folder name, colon header, or ALL-CAPS header after blank line)
+        if (isFolderHeaderLine(t, sawBlankLine, hasCourse, existingCourses)) {
+            const folderName = normalizeFolderCandidate(t);
+            if (folderName) {
+                currentCourse = folderName;
+                existingCourses.add(folderName);
+                hasCourse = true;
+                sawBlankLine = false;
+                return;
+            }
+        }
+
+        // 5. Unnumbered topic line inside currentCourse -> auto-number sequentially without repeating
+        sawBlankLine = false;
+        const topicTitle = cleanTopicText(t);
+        if (topicTitle) {
+            const nextNum = getNextCourseNumber(currentCourse);
+            materials.push({
+                id: Date.now() + Math.random(),
+                course: currentCourse,
+                number: nextNum,
+                title: topicTitle,
+                nextReview: todayISO,
+                interval: 1,
+                ease: 2.5,
+                reps: 0,
+                starred: false
+            });
+            added++;
         }
     });
+
+    if (added === 0 && skipped > 0) {
+        showStatus(`⚠️ 0 new items imported (${skipped} duplicate${skipped === 1 ? '' : 's'} already exist in folder).`, true);
+        return;
+    }
+
+    if (added === 0) {
+        showStatus("⚠️ No topics detected. Check your pasted text and try again.", true);
+        return;
+    }
 
     saveData();
     updateGlobalAlert();
     document.getElementById('bulkData').value = '';
-    document.getElementById('debug-error').innerText = `✅ Imported ${added} item${added === 1 ? '' : 's'}!`;
-    document.getElementById('debug-error').style.color = 'var(--suc)';
+    const skipNote = skipped > 0 ? ` (${skipped} duplicate${skipped === 1 ? '' : 's'} skipped)` : '';
+    showStatus(`✅ Imported ${added} item${added === 1 ? '' : 's'}!${skipNote}`);
     showTab('dashboard');
 }
 
@@ -1397,8 +1798,7 @@ function exportData() {
     const data = JSON.stringify(materials);
     if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(data).then(() => {
-            document.getElementById('debug-error').innerText = "✅ Copied to clipboard!";
-            document.getElementById('debug-error').style.color = 'var(--suc)';
+            showStatus("✅ Copied to clipboard!");
         }).catch(() => { prompt("Copy your backup data:", data); });
     } else {
         prompt("Copy your backup data:", data);
@@ -1425,8 +1825,7 @@ function importData() {
             showTab('dashboard');
         }
     } catch (e) {
-        document.getElementById('debug-error').innerText = "Invalid backup data.";
-        document.getElementById('debug-error').style.color = '#ef4444';
+        showStatus("Invalid backup data.", true);
     }
 }
 
@@ -1574,18 +1973,15 @@ function readBonusDoc() {
     ]);
     let candidates = due.filter(m => !alreadyInQueue.has(String(m.id)));
     if (candidates.length === 0) {
-        document.getElementById('debug-error').innerText = "No more due documents left for a bonus!";
-        document.getElementById('debug-error').style.color = 'var(--mut)';
+        showStatus("No more due documents left for a bonus!", true);
         return;
     }
 
-    // Prefer courses other than lastReviewedCourse
     let diverseCandidates = lastReviewedCourse
         ? candidates.filter(m => m.course !== lastReviewedCourse)
         : candidates;
     if (diverseCandidates.length === 0) diverseCandidates = candidates;
 
-    // If manual focus is active and no lock-in, favor focused course if it's not the one just reviewed
     const manualFocus = [...new Set(materials.map(m => m.course))].filter(c => isManuallyFocused(c));
     let pickPool = diverseCandidates;
     if (lockedCourses.length === 0 && manualFocus.length > 0) {
@@ -1695,7 +2091,6 @@ function renderTodayMix() {
 
             let added = [];
             if (lockedCourses.length === 0 && manualFocus.length > 0) {
-                // 60/40 Manual Focus split: Math.round(quota * 0.6)
                 const targetFocus = Math.round(quota * 0.6);
                 const existingFocus = normalMix.filter(m => manualFocus.includes(m.course)).length;
                 let focusNeeded = Math.max(0, Math.min(missing, targetFocus - existingFocus));
@@ -1707,7 +2102,6 @@ function renderTodayMix() {
                 let focusPicked = pickBalancedRecency(focusPool, focusNeeded, normalMix, excludeIds, usedCourses);
                 let otherPicked = pickBalancedRecency(otherPool, otherNeeded, [...normalMix, ...focusPicked], excludeIds, usedCourses);
 
-                // Fallback cleanly using excludeIds so no duplicates can ever happen
                 if (focusPicked.length < focusNeeded) {
                     let shortage = focusNeeded - focusPicked.length;
                     let extraOther = pickBalancedRecency(otherPool, shortage, [...normalMix, ...focusPicked, ...otherPicked], excludeIds, usedCourses);
