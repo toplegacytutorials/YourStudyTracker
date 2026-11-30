@@ -301,6 +301,33 @@ details.course-group[open] summary { border-bottom: 1px solid var(--bord); }
 .course-bar-label { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
 .course-bar-bg { width: 100%; height: 10px; background: #2a3a52; border-radius: 5px; overflow: hidden; }
 .course-bar-fill { height: 100%; background: var(--pri); border-radius: 5px; transition: width 0.5s ease; }
+.course-bar-row { padding: 8px 0 10px; border-bottom: 1px solid var(--bord); }
+.course-bar-row:last-child { border-bottom: 0; }
+.course-bar-actions { display: flex; gap: 7px; margin-top: 7px; }
+.course-chart-action, .archive-restore-btn {
+    min-height: 32px; padding: 5px 9px; border: 1px solid var(--bord); border-radius: 8px;
+    background: transparent; color: var(--mut); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.course-chart-action:disabled { opacity: .45; cursor: not-allowed; }
+.course-chart-action.delete-count { color: var(--dng); border-color: var(--dng); }
+.hidden-course-review-panel, .archived-courses-panel {
+    margin-top: 12px; border: 1px solid var(--bord); border-radius: 13px; background: var(--cbg);
+}
+.hidden-course-review-panel summary, .archived-courses-panel summary {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 13px 15px; color: var(--txt); font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.hidden-course-review-panel[hidden], .archived-courses-panel[hidden] { display: none !important; }
+.hidden-course-review-list, .archived-course-list { padding: 0 12px 12px; }
+.hidden-course-row, .archived-course-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 3px; border-top: 1px solid var(--bord);
+}
+.hidden-course-info, .archived-course-info { min-width: 0; display: flex; flex-direction: column; }
+.hidden-course-info strong, .archived-course-info strong { overflow-wrap: anywhere; font-size: 13px; }
+.hidden-course-info span, .archived-course-info span { color: var(--mut); font-size: 11px; }
+.archive-restore-btn { color: var(--pri); border-color: var(--pri); flex-shrink: 0; }
+.course-archive-button { margin-top: 10px; }
 
 /* Collapsible Recent Activity */
 .activity-feed { background: var(--cbg); padding: 12px 15px; border-radius: 12px; border: 1px solid var(--bord); }
@@ -321,16 +348,25 @@ details.activity-group summary.activity-date {
 }
 details.activity-group summary.activity-date::-webkit-details-marker { display: none; }
 .activity-arrow {
-    display: inline-block;
+    display: inline-flex;
     width: 14px;
+    height: 14px;
+    align-items: center;
+    justify-content: center;
     color: var(--mut);
-    font-family: monospace;
-    font-size: 13px;
-    font-weight: 700;
     margin-right: 4px;
+    vertical-align: -2px;
 }
-details.activity-group .activity-arrow::before { content: '>'; }
-details.activity-group[open] .activity-arrow::before { content: 'v'; }
+.activity-arrow::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform .18s ease;
+}
+details.activity-group[open] .activity-arrow::before { transform: rotate(45deg); }
 .activity-count {
     font-size: 11px;
     color: var(--mut);
@@ -715,13 +751,17 @@ body.theme-dark .mix-btn[style*="var(--pri)"], body.theme-dark .mix-btn[style*="
         </div>
 
         <div id="list-container"></div>
+        <details class="archived-courses-panel" id="archived-courses-panel" hidden>
+            <summary><span>Archived Courses</span><span id="archived-course-count" class="activity-count"></span></summary>
+            <div id="archived-course-list" class="archived-course-list"></div>
+        </details>
     </div>
 
     <!-- TODAY'S MIX TAB -->
     <div id="review" class="tab-content hide">
         <div class="flex-between" style="margin-bottom:15px">
             <h1 style="margin:0">Today's Mix</h1>
-            <button class="btn btn-grey" style="width:auto;padding:6px 12px;font-size:12px;margin:0" onclick="toggleCramMode()" id="cram-btn">Cram Mode: OFF</button>
+            <button class="btn btn-grey" style="width:auto;padding:6px 12px;font-size:12px;margin:0" onclick="toggleCramMode()" id="cram-btn" aria-pressed="false">Cram Mode: OFF</button>
         </div>
 
         <div class="goal-setting">
@@ -748,8 +788,12 @@ body.theme-dark .mix-btn[style*="var(--pri)"], body.theme-dark .mix-btn[style*="
         <div class="heatmap-container" id="heatmap-container"></div>
         <div id="heatmap-details">Tap a square to see details</div>
 
-        <div class="section-title">Most Read Courses</div>
+        <div class="section-title">Reviews by Course</div>
         <div class="course-bars" id="course-bars-container"></div>
+        <details class="hidden-course-review-panel" id="hidden-course-review-panel" hidden>
+            <summary><span>Hidden from chart</span><span id="hidden-course-review-count" class="activity-count"></span></summary>
+            <div id="hidden-course-review-list" class="hidden-course-review-list"></div>
+        </details>
 
         <div class="section-title">Recent Activity</div>
         <div class="activity-feed" id="activity-feed-container"></div>
@@ -843,6 +887,8 @@ body.theme-dark .mix-btn[style*="var(--pri)"], body.theme-dark .mix-btn[style*="
 
         <button class="btn" onclick="saveCourseSettings()" style="margin-top:18px;">Save Changes</button>
         <button type="button" class="btn btn-grey" onclick="cleanFolderDuplicateNumbers()" style="margin-top:10px;">🧹 Clean Duplicate Numbers</button>
+        <button type="button" class="btn btn-grey course-archive-button" onclick="archiveCourseFromModal()">Archive Course</button>
+        <div style="color:var(--mut);font-size:12px;line-height:1.5;margin-top:6px;">Hides this course from Home and Today’s Mix. Its study data and Reviews by Course total stay saved; restore it from Home.</div>
         <button class="btn btn-red" onclick="deleteCourseFromModal()" style="margin-top:10px;">🗑️ Delete Entire Course</button>
     </div>
 </div>
@@ -901,13 +947,23 @@ function escHtml(str) {
 }
 
 function escJs(str) {
-    return String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    return String(str ?? '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/\r/g, '\\r')
+        .replace(/\n/g, '\\n');
+}
+
+function escAttrJs(str) {
+    return escHtml(escJs(str));
 }
 
 /* --- STATE --- */
 let materials = [];
 let courseDates = {};
 let focusedCourses = {};
+let archivedCourses = new Set();
+let hiddenReviewCourses = new Set();
 let stats = { date: new Date().toDateString(), reviewed: 0, streak: 0 };
 let isCramMode = false;
 let dailyQueue = { date: new Date().toDateString(), ids: [], forcedIds: [], bonusIds: [], cram: false, lockKey: '', focusKey: '' };
@@ -977,6 +1033,8 @@ try {
 } catch (e) {}
 try { let hl = localStorage.getItem('medSRS_history'); if (hl) historyLog = JSON.parse(hl) || []; } catch (e) {}
 try { let cc = localStorage.getItem('medSRS_courseCounts'); if (cc) courseReviewCounts = JSON.parse(cc) || {}; } catch (e) {}
+try { let ac = localStorage.getItem('medSRS_archivedCourses'); if (ac) { const a = JSON.parse(ac); if (Array.isArray(a)) archivedCourses = new Set(a.map(String)); } } catch (e) {}
+try { let hc = localStorage.getItem('medSRS_hiddenReviewCourses'); if (hc) { const h = JSON.parse(hc); if (Array.isArray(h)) hiddenReviewCourses = new Set(h.map(String)); } } catch (e) {}
 try { let ds = localStorage.getItem('medSRS_dailyStats'); if (ds) dailyStats = JSON.parse(ds) || {}; } catch (e) {}
 try { let lc = localStorage.getItem('medSRS_lastCourse'); if (lc) lastReviewedCourse = lc; } catch (e) {}
 try { let lv = localStorage.getItem('medSRS_listView'); if (lv === 'true') isListView = true; } catch (e) {}
@@ -1009,6 +1067,7 @@ try {
         } catch (e) {}
     }
 })();
+syncCramModeButton();
 
 /* --- PERSISTENCE --- */
 function saveQueue() {
@@ -1024,6 +1083,7 @@ function captureUndoSnapshot() {
         materials, courseDates, focusedCourses, stats, dailyQueue, isCramMode,
         historyLog, courseReviewCounts, dailyStats, lastReviewedCourse,
         openFolders: [...openFolders], filterOpenFolders: [...filterOpenFolders],
+        archivedCourses: [...archivedCourses], hiddenReviewCourses: [...hiddenReviewCourses],
         selectedIds: [...selectedIds], selectMode,
         dailyGoal: document.getElementById('dailyGoal')?.value || '2'
     }));
@@ -1071,8 +1131,11 @@ function undoLastAction() {
     stats = snapshot.stats;
     dailyQueue = snapshot.dailyQueue;
     isCramMode = snapshot.isCramMode;
+    syncCramModeButton();
     historyLog = snapshot.historyLog;
     courseReviewCounts = snapshot.courseReviewCounts;
+    archivedCourses = new Set(snapshot.archivedCourses);
+    hiddenReviewCourses = new Set(snapshot.hiddenReviewCourses);
     dailyStats = snapshot.dailyStats;
     lastReviewedCourse = snapshot.lastReviewedCourse;
     openFolders = new Set(snapshot.openFolders);
@@ -1099,6 +1162,8 @@ function saveData() {
         localStorage.setItem('medSRS_queue', JSON.stringify(dailyQueue));
         localStorage.setItem('medSRS_history', JSON.stringify(historyLog));
         localStorage.setItem('medSRS_courseCounts', JSON.stringify(courseReviewCounts));
+        localStorage.setItem('medSRS_archivedCourses', JSON.stringify([...archivedCourses]));
+        localStorage.setItem('medSRS_hiddenReviewCourses', JSON.stringify([...hiddenReviewCourses]));
         localStorage.setItem('medSRS_dailyStats', JSON.stringify(dailyStats));
         localStorage.setItem('medSRS_lastCourse', lastReviewedCourse);
     } catch (e) {}
@@ -1111,6 +1176,7 @@ function cleanupEmptyCourses() {
     Object.keys(focusedCourses).forEach(c => { if (!activeCourses.has(c)) delete focusedCourses[c]; });
     [...openFolders].forEach(c => { if (!activeCourses.has(c)) openFolders.delete(c); });
     [...filterOpenFolders].forEach(c => { if (!activeCourses.has(c)) filterOpenFolders.delete(c); });
+    [...archivedCourses].forEach(c => { if (!activeCourses.has(c)) archivedCourses.delete(c); });
     saveOpenFolders();
 }
 
@@ -1247,7 +1313,7 @@ function compareCardsByPriority(a, b) {
 }
 
 function updateGlobalAlert() {
-    let allCourses = [...new Set(materials.map(m => m.course))];
+    let allCourses = [...new Set(materials.filter(m => !archivedCourses.has(m.course)).map(m => m.course))];
     let urgentList = [], upcomingList = [];
 
     allCourses.forEach(c => {
@@ -1379,28 +1445,76 @@ function updateHeatmapDetails() {
 
 function renderCourseBars() {
     const container = document.getElementById('course-bars-container');
-    let entries = Object.entries(courseReviewCounts).sort((a, b) => b[1] - a[1]);
+    const entries = Object.entries(courseReviewCounts)
+        .filter(([course, count]) => !hiddenReviewCourses.has(course) && Number(count) > 0)
+        .sort((a, b) => b[1] - a[1]);
+    const visibleHiddenCount = [...hiddenReviewCourses].filter(course => Object.prototype.hasOwnProperty.call(courseReviewCounts, course)).length;
 
     if (entries.length === 0) {
-        container.innerHTML = '<div style="text-align:center;color:var(--mut);font-size:13px;padding:10px;">No reviews yet. Start reading!</div>';
+        container.innerHTML = visibleHiddenCount > 0
+            ? '<div style="text-align:center;color:var(--mut);font-size:13px;padding:10px;">All saved course totals are hidden. Open “Hidden from chart” below to show them.</div>'
+            : '<div style="text-align:center;color:var(--mut);font-size:13px;padding:10px;">No reviews yet. Start reading!</div>';
+        renderHiddenCourseReviews();
         return;
     }
 
-    let maxCount = entries[0][1];
+    const maxCount = Math.max(...entries.map(([, count]) => Number(count) || 0));
     let html = '';
     entries.forEach(([course, count]) => {
-        let percent = Math.max((count / maxCount) * 100, 5);
+        const percent = Math.max((count / maxCount) * 100, 5);
         html += `<div class="course-bar-row">
-            <div class="course-bar-label">
-                <span>${escHtml(course)}</span>
-                <span>${count} review${count === 1 ? '' : 's'}</span>
-            </div>
-            <div class="course-bar-bg">
+            <div class="course-bar-label"><span>${escHtml(course)}</span><span>${count} review${count === 1 ? '' : 's'}</span></div>
+            <div class="course-bar-bg" role="img" aria-label="${escHtml(course)}: ${count} reviews, ${Math.round(percent)} percent of the highest course total">
                 <div class="course-bar-fill" style="width: ${percent}%;"></div>
+            </div>
+            <div class="course-bar-actions">
+                <button type="button" class="course-chart-action" aria-label="Hide ${escHtml(course)} from Reviews by Course" data-course="${escHtml(course)}" onclick="hideCourseReviewCount(this.dataset.course)">Hide</button>
+                <button type="button" class="course-chart-action delete-count" aria-label="Delete ${escHtml(course)} review count" data-course="${escHtml(course)}" onclick="deleteCourseReviewCount(this.dataset.course)">Delete count</button>
             </div>
         </div>`;
     });
     container.innerHTML = html;
+    renderHiddenCourseReviews();
+}
+
+function renderHiddenCourseReviews() {
+    const panel = document.getElementById('hidden-course-review-panel');
+    const countEl = document.getElementById('hidden-course-review-count');
+    const listEl = document.getElementById('hidden-course-review-list');
+    if (!panel || !countEl || !listEl) return;
+    const courses = [...hiddenReviewCourses].sort((a, b) => a.localeCompare(b));
+    panel.hidden = courses.length === 0;
+    countEl.textContent = `${courses.length} ${courses.length === 1 ? 'course' : 'courses'}`;
+    listEl.innerHTML = courses.map(course => {
+        const count = Number(courseReviewCounts[course]) || 0;
+        return `<div class="hidden-course-row"><div class="hidden-course-info"><strong>${escHtml(course)}</strong><span>${count ? `${count} saved review${count === 1 ? '' : 's'}` : 'No saved total; future reviews start at one'}</span></div><div class="course-bar-actions"><button type="button" class="archive-restore-btn" data-course="${escHtml(course)}" onclick="showCourseReviewCount(this.dataset.course)">Show again</button><button type="button" class="course-chart-action delete-count" ${count ? '' : 'disabled'} data-course="${escHtml(course)}" onclick="deleteCourseReviewCount(this.dataset.course)">Delete count</button></div></div>`;
+    }).join('');
+}
+
+function hideCourseReviewCount(course) {
+    if (hiddenReviewCourses.has(course) || !Object.prototype.hasOwnProperty.call(courseReviewCounts, course)) return;
+    invalidateUndo();
+    hiddenReviewCourses.add(course);
+    saveData();
+    if (activeTab === 'history') renderHistory();
+}
+
+function showCourseReviewCount(course) {
+    if (!hiddenReviewCourses.has(course)) return;
+    invalidateUndo();
+    hiddenReviewCourses.delete(course);
+    saveData();
+    if (activeTab === 'history') renderHistory();
+}
+
+function deleteCourseReviewCount(course) {
+    if (!Object.prototype.hasOwnProperty.call(courseReviewCounts, course)) return;
+    const undoSnapshot = captureUndoSnapshot();
+    invalidateUndo();
+    delete courseReviewCounts[course];
+    saveData();
+    if (activeTab === 'history') renderHistory();
+    offerUndo(undoSnapshot, `Deleted the Reviews by Course total for ${course}.`);
 }
 
 function renderActivityFeed() {
@@ -1437,7 +1551,7 @@ function renderActivityFeed() {
         html += `<details class="activity-group" ${isTodayOpen}>
             <summary class="activity-date">
                 <span>
-                    <span class="activity-arrow"></span>📅 ${dateLabel}
+                    <span class="activity-arrow" aria-hidden="true"></span>📅 ${dateLabel}
                     <span class="activity-count">(${dayEntries.length})</span>
                 </span>
             </summary>
@@ -1479,6 +1593,35 @@ function openCourseModal(course) {
 function closeModal(e) {
     if (e && e.target !== document.getElementById('courseModal')) return;
     document.getElementById('courseModal').classList.remove('show');
+}
+
+function archiveCourseFromModal() {
+    const course = activeModalCourse;
+    if (!course || archivedCourses.has(course) || !materials.some(m => m.course === course)) return;
+    const snapshot = captureUndoSnapshot();
+    invalidateUndo();
+    archivedCourses.add(course);
+    const ids = new Set(materials.filter(m => m.course === course).map(m => String(m.id)));
+    dailyQueue.ids = dailyQueue.ids.filter(id => !ids.has(String(id)));
+    dailyQueue.forcedIds = dailyQueue.forcedIds.filter(id => !ids.has(String(id)));
+    dailyQueue.bonusIds = dailyQueue.bonusIds.filter(id => !ids.has(String(id)));
+    ids.forEach(id => selectedIds.delete(id));
+    saveData();
+    updateGlobalAlert();
+    updateBatchBar();
+    closeModal();
+    if (activeTab === 'review') renderTodayMix();
+    offerUndo(snapshot, `Archived ${course}.`);
+}
+
+function restoreArchivedCourse(course) {
+    if (!archivedCourses.has(course)) return;
+    invalidateUndo();
+    archivedCourses.delete(course);
+    saveData();
+    updateGlobalAlert();
+    if (activeTab === 'review') renderTodayMix();
+    showStatus(`Restored ${course} to your active courses.`);
 }
 
 function toggleModalFocus() {
@@ -1541,6 +1684,10 @@ function saveCourseSettings() {
         if (courseReviewCounts[activeModalCourse]) {
             courseReviewCounts[newName] = (courseReviewCounts[newName] || 0) + courseReviewCounts[activeModalCourse];
             delete courseReviewCounts[activeModalCourse];
+        }
+        if (hiddenReviewCourses.has(activeModalCourse)) {
+            hiddenReviewCourses.delete(activeModalCourse);
+            hiddenReviewCourses.add(newName);
         }
         if (openFolders.has(activeModalCourse)) {
             openFolders.delete(activeModalCourse);
@@ -1621,6 +1768,7 @@ function deleteCourseFromModal() {
 function getFilteredMaterials() {
     const searchQuery = document.getElementById('searchBar').value.toLowerCase().trim();
     return materials.filter(m => {
+        if (archivedCourses.has(m.course)) return false;
         const matchSearch = m.course.toLowerCase().includes(searchQuery) ||
             m.title.toLowerCase().includes(searchQuery) ||
             String(m.number).includes(searchQuery);
@@ -1887,6 +2035,7 @@ function renderDashboard() {
     isRenderingDashboard = true;
     try {
         renderTodaySummary();
+        renderArchivedCourses();
         const container = document.getElementById('list-container');
         const searchQuery = document.getElementById('searchBar').value.toLowerCase().trim();
         const isFilterActive = isTroubleMode || isStarMode;
@@ -1929,7 +2078,7 @@ function renderDashboard() {
 
         let html = '';
         sortedCourses.forEach((course, courseIdx) => {
-            const safeCourseJs = escJs(course);
+            const safeCourseJs = escAttrJs(course);
             const safeCourseHtml = escHtml(course);
 
             // Search auto-expands; Star/Trouble filters default collapsed (preserving manual taps while active); unfiltered uses saved openFolders
@@ -1979,16 +2128,16 @@ function renderDashboard() {
                 const warnBadge = m.ease < 2.0 ? '<span class="warn-badge">⚠️</span>' : '';
                 const starIcon = m.starred ? '⭐' : '☆';
 
-                const cardClick = selectMode ? `onclick="toggleSelectItem('${escJs(m.id)}')"` : '';
+                const cardClick = selectMode ? `onclick="toggleSelectItem('${escAttrJs(m.id)}')"` : '';
                 const topRight = selectMode
-                    ? `<input type="checkbox" class="card-checkbox" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation(); toggleSelectItem('${escJs(m.id)}')">`
-                    : `<span style="cursor:pointer; font-size:15px;" onclick="toggleStar('${escJs(m.id)}', event)">${starIcon}</span>`;
+                    ? `<input type="checkbox" class="card-checkbox" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation(); toggleSelectItem('${escAttrJs(m.id)}')">`
+                    : `<span style="cursor:pointer; font-size:15px;" onclick="toggleStar('${escAttrJs(m.id)}', event)">${starIcon}</span>`;
                 const cardActions = selectMode
                     ? ''
                     : `<div class="actions">
-                        <button onclick="forceRead('${escJs(m.id)}', event)" title="Read Now">📖</button>
-                        <button onclick="editMaterial('${escJs(m.id)}')" title="Edit">✏️</button>
-                        <button onclick="deleteMaterial('${escJs(m.id)}')" title="Delete">✕</button>
+                        <button onclick="forceRead('${escAttrJs(m.id)}', event)" title="Read Now">📖</button>
+                        <button onclick="editMaterial('${escAttrJs(m.id)}')" title="Edit">✏️</button>
+                        <button onclick="deleteMaterial('${escAttrJs(m.id)}')" title="Delete">✕</button>
                     </div>`;
 
                 html += `<div class="grid-card ${cardClass} ${selectMode ? 'selectable' : ''} ${isSelected ? 'selected' : ''}" ${cardClick}>
@@ -2021,6 +2170,20 @@ function renderDashboard() {
     } finally {
         setTimeout(() => { isRenderingDashboard = false; }, 0);
     }
+}
+
+function renderArchivedCourses() {
+    const panel = document.getElementById('archived-courses-panel');
+    const countEl = document.getElementById('archived-course-count');
+    const listEl = document.getElementById('archived-course-list');
+    if (!panel || !countEl || !listEl) return;
+    const names = [...archivedCourses].filter(course => materials.some(m => m.course === course)).sort((a, b) => a.localeCompare(b));
+    panel.hidden = names.length === 0;
+    countEl.textContent = `${names.length} ${names.length === 1 ? 'course' : 'courses'}`;
+    listEl.innerHTML = names.map(course => {
+        const n = materials.filter(m => m.course === course).length;
+        return `<div class="archived-course-row"><div class="archived-course-info"><strong>${escHtml(course)}</strong><span>${n} ${n === 1 ? 'topic' : 'topics'} · archived</span></div><button type="button" class="archive-restore-btn" data-course="${escHtml(course)}" onclick="restoreArchivedCourse(this.dataset.course)">Restore</button></div>`;
+    }).join('');
 }
 
 function toggleStar(id, event) {
@@ -2398,6 +2561,7 @@ function exportData() {
         data: {
             materials, stats, courseDates, focusedCourses, dailyQueue,
             historyLog, courseReviewCounts, dailyStats, lastReviewedCourse,
+            archivedCourses: [...archivedCourses], hiddenReviewCourses: [...hiddenReviewCourses],
             preferences
         }
     };
@@ -2474,6 +2638,8 @@ async function restoreBackupFromFile() {
         };
         historyLog = Array.isArray(data.historyLog) ? data.historyLog : [];
         courseReviewCounts = isRecord(data.courseReviewCounts) ? data.courseReviewCounts : {};
+        archivedCourses = new Set(Array.isArray(data.archivedCourses) ? data.archivedCourses.map(String) : []);
+        hiddenReviewCourses = new Set(Array.isArray(data.hiddenReviewCourses) ? data.hiddenReviewCourses.map(String) : []);
         dailyStats = isRecord(data.dailyStats) ? data.dailyStats : {};
         lastReviewedCourse = String(data.lastReviewedCourse || '');
 
@@ -2489,6 +2655,7 @@ async function restoreBackupFromFile() {
         isListView = !!preferences.listView;
         isCramMode = !!preferences.isCramMode || dailyQueue.cram;
         dailyQueue.cram = isCramMode;
+        syncCramModeButton();
         activeTab = ['dashboard', 'review', 'history', 'add'].includes(preferences.activeTab) ? preferences.activeTab : 'dashboard';
         openFolders = new Set(Array.isArray(preferences.openFolders) ? preferences.openFolders : []);
         filterOpenFolders.clear();
@@ -2528,6 +2695,10 @@ function deleteAllData() {
     stats = { date: new Date().toDateString(), reviewed: 0, streak: 0 };
     historyLog = [];
     courseReviewCounts = {};
+    archivedCourses.clear();
+    hiddenReviewCourses.clear();
+    isCramMode = false;
+    syncCramModeButton();
     dailyStats = {};
     lastReviewedCourse = '';
     saveData();
@@ -2538,12 +2709,18 @@ function deleteAllData() {
 }
 
 /* --- TODAY'S MIX & FAIR COURSE ROTATION ENGINE --- */
+function syncCramModeButton() {
+    const btn = document.getElementById('cram-btn');
+    if (!btn) return;
+    btn.innerText = `Cram Mode: ${isCramMode ? 'ON' : 'OFF'}`;
+    btn.style.background = isCramMode ? 'var(--pri)' : '#475569';
+    btn.setAttribute('aria-pressed', String(isCramMode));
+}
+
 function toggleCramMode() {
     invalidateUndo();
     isCramMode = !isCramMode;
-    const btn = document.getElementById('cram-btn');
-    btn.innerText = `Cram Mode: ${isCramMode ? 'ON' : 'OFF'}`;
-    btn.style.background = isCramMode ? 'var(--pri)' : '#475569';
+    syncCramModeButton();
     dailyQueue.ids = [];
     dailyQueue.cram = isCramMode;
     saveQueue();
@@ -2645,10 +2822,15 @@ function pickBalancedRecency(pool, count, existingItems, excludeIds, usedCourses
     return picked;
 }
 
+function getActiveMaterials() {
+    return materials.filter(m => !archivedCourses.has(m.course));
+}
+
 function getTodayDueMaterials() {
     const todayISO = getLocalISO();
-    let due = isCramMode ? [...materials] : materials.filter(m => m.nextReview <= todayISO);
-    const lockedCourses = [...new Set(materials.map(m => m.course))].filter(c => isLockedIn(c));
+    const activeMaterials = getActiveMaterials();
+    let due = isCramMode ? [...activeMaterials] : activeMaterials.filter(m => m.nextReview <= todayISO);
+    const lockedCourses = [...new Set(activeMaterials.map(m => m.course))].filter(c => isLockedIn(c));
     if (lockedCourses.length > 0) due = due.filter(m => lockedCourses.includes(m.course));
     return due;
 }
@@ -2691,7 +2873,9 @@ function readBonusDoc() {
         : candidates;
     if (diverseCandidates.length === 0) diverseCandidates = candidates;
 
-    const manualFocus = [...new Set(materials.map(m => m.course))].filter(c => isManuallyFocused(c));
+    const activeCourses = [...new Set(getActiveMaterials().map(m => m.course))];
+    const lockedCourses = activeCourses.filter(c => isLockedIn(c));
+    const manualFocus = activeCourses.filter(c => isManuallyFocused(c));
     let pickPool = diverseCandidates;
     if (lockedCourses.length === 0 && manualFocus.length > 0) {
         let focCandidates = diverseCandidates.filter(m => manualFocus.includes(m.course));
@@ -2723,10 +2907,11 @@ function renderTodayMix() {
     document.getElementById('progress-bar').style.width = `${progressPercent}%`;
     document.querySelector('.progress-container').setAttribute('aria-valuenow', String(Math.round(progressPercent)));
 
-    const matById = new Map(materials.map(m => [String(m.id), m]));
+    const activeMaterials = getActiveMaterials();
+    const matById = new Map(activeMaterials.map(m => [String(m.id), m]));
 
     // 1. Resolve Lock-In & Manual Focus keys
-    const allCourses = [...new Set(materials.map(m => m.course))];
+    const allCourses = [...new Set(activeMaterials.map(m => m.course))];
     const lockedCourses = allCourses.filter(c => isLockedIn(c)).sort();
     const manualFocus = allCourses.filter(c => isManuallyFocused(c)).sort();
     const lockKey = lockedCourses.join(',');
@@ -2870,7 +3055,7 @@ function renderTodayMix() {
         else if (isFocused) statusBadge = '<span class="warn-badge" style="background:var(--dng);color:#fff;">🔥 FOCUS</span>';
 
         const ints = getIntervals(m);
-        const safeId = escJs(m.id);
+        const safeId = escAttrJs(m.id);
 
         html += `<div class="mix-card ${cardClass}">
             <div class="mix-header">
